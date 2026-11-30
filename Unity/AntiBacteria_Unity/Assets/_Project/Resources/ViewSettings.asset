@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3a1671fcae064d068b710a04dbff475, type: 3}
   m_Name: ViewSettings
   m_EditorClassIdentifier: Assembly-CSharp::AntiBacteria.Core.ViewSettings
-  viewWidth: 416
-  viewHeight: 234
+  viewWidth: 640
+  viewHeight: 360
   keep16by9: 1

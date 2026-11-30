@@ -35,6 +35,13 @@ namespace AntiBacteria.Rendering
             set { dim = value; Refresh(PaletteManager.Current); }
         }
 
+        /// <summary>Opacity on top of the palette colour (see-through panels).</summary>
+        public float Alpha
+        {
+            get => alpha;
+            set { alpha = Mathf.Clamp01(value); Refresh(PaletteManager.Current); }
+        }
+
         public void Set(PaletteRole newRole, bool newDim)
         {
             role = newRole;

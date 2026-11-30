@@ -19,7 +19,7 @@ namespace AntiBacteria.Core
         /// Palette for players who never picked one: 12 = Handheld (grey LCD). New palettes are always added at the
         /// end of the PaletteManager list, because a player's choice is saved as an index.
         /// </summary>
-        public const int DefaultPaletteIndex = 12;
+        public const int DefaultPaletteIndex = 0; // Moonlight (the lit redesign has one palette for now)
 
         public static int PaletteIndex { get; private set; } = DefaultPaletteIndex;
         public static bool Fullscreen { get; private set; } = true;

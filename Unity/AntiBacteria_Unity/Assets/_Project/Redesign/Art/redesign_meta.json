@@ -1,0 +1,241 @@
+{
+ "pivots": {
+  "Creatures/hero_0": [
+   0.4642857142857143,
+   0.5357142857142857
+  ],
+  "Creatures/hero_0_glow": [
+   0.4642857142857143,
+   0.5357142857142857
+  ],
+  "Creatures/hero_1": [
+   0.4642857142857143,
+   0.5357142857142857
+  ],
+  "Creatures/hero_1_glow": [
+   0.4642857142857143,
+   0.5357142857142857
+  ],
+  "Creatures/spiky_0": [
+   0.5,
+   0.5357142857142857
+  ],
+  "Creatures/spiky_1": [
+   0.5,
+   0.5357142857142857
+  ],
+  "Creatures/zigzag_0": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/zigzag_1": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/gnida_0": [
+   0.5,
+   0.5416666666666667
+  ],
+  "Creatures/gnida_1": [
+   0.5,
+   0.5416666666666667
+  ],
+  "Creatures/shooter_0": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/shooter_0_glow": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/shooter_1": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/shooter_1_glow": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/big_0": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/big_1": [
+   0.47058823529411764,
+   0.5588235294117647
+  ],
+  "Creatures/spiral_0": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/spiral_1": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/rednoise_0": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/rednoise_0_glow": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/rednoise_1": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/rednoise_1_glow": [
+   0.5,
+   0.5714285714285714
+  ],
+  "Creatures/spawner_0": [
+   0.5,
+   0.5625
+  ],
+  "Creatures/spawner_0_glow": [
+   0.5,
+   0.5625
+  ],
+  "Creatures/spawner_1": [
+   0.5,
+   0.5625
+  ],
+  "Creatures/spawner_1_glow": [
+   0.5,
+   0.5625
+  ],
+  "Creatures/loctopus_0": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/loctopus_1": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/bighunter_0": [
+   0.5,
+   0.5238095238095238
+  ],
+  "Creatures/bighunter_1": [
+   0.5,
+   0.5238095238095238
+  ],
+  "Creatures/sunux_0": [
+   0.5,
+   0.525
+  ],
+  "Creatures/sunux_0_glow": [
+   0.5,
+   0.525
+  ],
+  "Creatures/sunux_1": [
+   0.5,
+   0.525
+  ],
+  "Creatures/sunux_1_glow": [
+   0.5,
+   0.525
+  ],
+  "Creatures/adrenalium_0": [
+   0.5,
+   0.6153846153846154
+  ],
+  "Creatures/adrenalium_0_glow": [
+   0.5,
+   0.6153846153846154
+  ],
+  "Creatures/adrenalium_1": [
+   0.5,
+   0.6153846153846154
+  ],
+  "Creatures/adrenalium_1_glow": [
+   0.5,
+   0.6153846153846154
+  ],
+  "Creatures/chorux_0": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/chorux_0_glow": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/chorux_1": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/chorux_1_glow": [
+   0.5,
+   0.5769230769230769
+  ],
+  "Creatures/defender_0": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/defender_1": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/defender_open_0": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/defender_open_0_glow": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/defender_open_1": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/defender_open_1_glow": [
+   0.5,
+   0.5909090909090908
+  ],
+  "Creatures/tentacle_0": [
+   0.5,
+   0.5357142857142857
+  ],
+  "Creatures/tentacle_1": [
+   0.5,
+   0.5357142857142857
+  ],
+  "Creatures/zamri_0": [
+   0.5,
+   0.5416666666666667
+  ],
+  "Creatures/zamri_0_glow": [
+   0.5,
+   0.5416666666666667
+  ],
+  "Creatures/zamri_1": [
+   0.5,
+   0.5416666666666667
+  ],
+  "Creatures/zamri_1_glow": [
+   0.5,
+   0.5416666666666667
+  ]
+ },
+ "creatures": {
+  "player_cell": "hero",
+  "enemy_spiky": "spiky",
+  "enemy_zigzag": "zigzag",
+  "enemy_gnida": "gnida",
+  "enemy_shooting": "shooter",
+  "enemy_big": "big",
+  "enemy_spiral": "spiral",
+  "enemy_rednoise": "rednoise",
+  "enemy_spawner": "spawner",
+  "enemy_loctopus": "loctopus",
+  "enemy_bighunter": "bighunter",
+  "enemy_sunux": "sunux",
+  "enemy_adrenalium": "adrenalium",
+  "enemy_chorux": "chorux",
+  "enemy_defender": "defender",
+  "enemy_defender_open": "defender_open",
+  "enemy_tentacle": "tentacle",
+  "enemy_zamri": "zamri"
+ },
+ "glowIntensity": 2.6
+}

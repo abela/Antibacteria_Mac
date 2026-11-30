@@ -85,7 +85,7 @@ namespace AntiBacteria.EditorTools
                 AssetDatabase.CreateAsset(skin, SkinPath);
             }
             skin.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontSetup.OutputPath);
-            skin.fontSize = FontSetup.PointSize;
+            skin.fontSize = FontSetup.PointSize / 2; // menus run at 2 world px per layout unit: half size = 1 font px per world px
             skin.rowHeight = 16;
             skin.pixel = S("Sprites/pixel_white");
             skin.arrow = arrow;

@@ -49,7 +49,7 @@ namespace AntiBacteria.UI.Menu
             {
                 float x = i * (CardW + Gap);
                 RectTransform rt = UIFactory.Rect(row, "Card" + i, x, 0f, CardW, CardH, new Vector2(0f, 1f));
-                UIFactory.Image(rt, "Fill", skin.pixel, 0f, 0f, CardW, CardH, PaletteRole.Background);
+                UIFactory.Image(rt, "Fill", skin.pixel, 1f, 1f, CardW - 2f, CardH - 2f, PaletteRole.Panel);
                 var c = new Card { rt = rt };
 
                 // Outer border (selection colour).
@@ -80,8 +80,10 @@ namespace AntiBacteria.UI.Menu
                 c.badge.material = skin.paletteMaterial;
                 c.badge.raycastTarget = false;
 
+                // The icon sits in a dark inset box.
+                UIFactory.Pill(skin, rt, "IconBox", CardW / 2f - 16f, 3f, 32f, 24f, PaletteRole.Background, PaletteRole.PanelEdge);
                 // The 9 px icon at 2x, palette-indexed (accent pixels stay accent).
-                RectTransform iconRt = UIFactory.Rect(rt, "Icon", CardW / 2f - 9f, 6f, 18f, 18f, new Vector2(0f, 1f));
+                RectTransform iconRt = UIFactory.Rect(rt, "Icon", CardW / 2f - 6.5f, 8.5f, 13.5f, 13.5f, new Vector2(0f, 1f));
                 c.icon = iconRt.gameObject.AddComponent<Image>();
                 c.icon.material = skin.paletteMaterial;
                 c.icon.raycastTarget = false;
@@ -90,6 +92,7 @@ namespace AntiBacteria.UI.Menu
                 c.desc = UIFactory.Text(skin, rt, "Desc", CardW / 2f, 53f, HorizontalAlignmentOptions.Center);
                 c.desc.rectTransform.sizeDelta = new Vector2(CardW - 8f, 56f); // up to 4 lines, inside the inner border
                 c.desc.textWrappingMode = TextWrappingModes.Normal;
+                c.desc.verticalAlignment = VerticalAlignmentOptions.Top;
                 // TMP line spacing is in hundredths of the font size: -18.75 x 16 px = -3 px, so 13 px lines
                 // (m6x11 glyphs are up to 11 px tall with accents and descenders, so 2 px stay clear between lines).
                 c.desc.lineSpacing = -18.75f;
@@ -119,6 +122,18 @@ namespace AntiBacteria.UI.Menu
 
         private static PaletteGraphic Block(UISkin skin, RectTransform parent, float x, float y) =>
             UIFactory.Image(parent, "Corner", skin.pixel, x, y, 3f, 3f, PaletteRole.Accent).GetComponent<PaletteGraphic>();
+
+        /// <summary>Common cards use the panel edge; the rest their rarity colour.</summary>
+        public static PaletteRole RarityRole(PerkRarity r)
+        {
+            switch (r)
+            {
+                case PerkRarity.Rare: return PaletteRole.Rare;
+                case PerkRarity.Epic: return PaletteRole.Epic;
+                case PerkRarity.Legendary: return PaletteRole.Legendary;
+                default: return PaletteRole.PanelEdge;
+            }
+        }
 
         /// <summary>Show a new offer (perks that can still rank up).</summary>
         public void Show(List<PerkId> perks)
@@ -181,19 +196,23 @@ namespace AntiBacteria.UI.Menu
                 c.name.text = Perks.Name(id);
                 c.rarity.text = Perks.RarityName(info.rarity);
                 c.desc.text = Perks.Description(id);
-                c.name.GetComponent<PaletteGraphic>().Set(on ? PaletteRole.Accent : PaletteRole.Foreground, false);
+                // Rarity colour runs through the card: name, rarity word, border. Selected: full strength.
+                PaletteRole tint = RarityRole(info.rarity);
+                c.name.GetComponent<PaletteGraphic>().Set(info.rarity == PerkRarity.Common ? PaletteRole.Foreground : tint, false);
                 c.desc.GetComponent<PaletteGraphic>().Set(PaletteRole.Foreground, !on);
-                // Rarity word: Common dim, Rare white, Epic and Legendary accent.
-                c.rarity.GetComponent<PaletteGraphic>().Set(info.rarity >= PerkRarity.Epic ? PaletteRole.Accent : PaletteRole.Foreground,
+                c.rarity.GetComponent<PaletteGraphic>().Set(info.rarity == PerkRarity.Common ? PaletteRole.Foreground : tint,
                     info.rarity == PerkRarity.Common);
-                foreach (PaletteGraphic f in c.frame) f.Set(on ? PaletteRole.Accent : PaletteRole.Foreground, !on);
+                // Selected: Common turns accent, the rest stay their colour and gain the inner border.
+                foreach (PaletteGraphic f in c.frame)
+                    f.Set(on && info.rarity == PerkRarity.Common ? PaletteRole.Accent : tint, false);
 
-                c.innerRoot.SetActive(info.rarity >= PerkRarity.Rare);
+                c.innerRoot.SetActive(info.rarity >= PerkRarity.Rare && on);
                 bool legendary = info.rarity == PerkRarity.Legendary;
-                foreach (PaletteGraphic f in c.inner) f.Set(legendary ? PaletteRole.Accent : PaletteRole.Foreground, !legendary && !on);
+                foreach (PaletteGraphic f in c.inner) f.Set(tint, true);
                 c.glintTop.gameObject.SetActive(legendary);
                 c.glintBottom.gameObject.SetActive(legendary);
                 c.cornersRoot.SetActive(info.rarity >= PerkRarity.Epic);
+                foreach (PaletteGraphic g in c.corners) g.Set(tint, false);
 
                 for (int k = 0; k < c.pips.Length; k++)
                 {

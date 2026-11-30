@@ -97,7 +97,7 @@ namespace AntiBacteria.UI.Menus
         {
             MenuScreen s = MenuScreen.Create(root, "Main");
             s.CanGoBack = false;
-            BuildLogo(s.transform, 14f);
+            BuildLogo(s.transform, 30f);
 
             float y = 66f;
             s.Add(MenuButton.Create(skin, s.transform, "StartGame", 160f, y, () => Loc.Get(WordIDs.StartGame), () => navigator.Push(modes)));
@@ -124,24 +124,16 @@ namespace AntiBacteria.UI.Menus
             return s;
         }
 
-        /// <summary>"ANTI" in accent + "BACTERIA" in foreground, 2x size, centred.</summary>
+        /// <summary>"Anti" in accent + "Bacteria" in foreground, in the blackletter at 2x, centred.</summary>
         private void BuildLogo(Transform parent, float y)
         {
-            TextMeshProUGUI anti = UIFactory.Text(skin, parent, "LogoAnti", 0f, y, HorizontalAlignmentOptions.Left, 2, PaletteRole.Accent);
-            TextMeshProUGUI rest = UIFactory.Text(skin, parent, "LogoBacteria", 0f, y, HorizontalAlignmentOptions.Left, 2);
-            anti.text = "ANTI";
-            rest.text = "BACTERIA";
-            // Measured when the screen opens (TextMeshPro reports 0 width while hidden).
-            RefreshHook.Add(anti.gameObject, () =>
-            {
-                // Where BACTERIA starts inside the whole word, from the font's own layout: measuring "ANTI" alone
-                // rounded its width up and put BACTERIA one game pixel too far right.
-                float total = rest.GetPreferredValues("ANTIBACTERIA").x;
-                float split = Mathf.Round(total - rest.GetPreferredValues("BACTERIA").x);
-                float x0 = Mathf.Round(160f - total / 2f);
-                anti.rectTransform.anchoredPosition = new Vector2(x0, -y);
-                rest.rectTransform.anchoredPosition = new Vector2(x0 + split, -y);
-            });
+            const int sc = 1;
+            Vector2Int a = Blackletter.Measure("Anti"), b = Blackletter.Measure("Bacteria");
+            float letters = (a.x - 2) + 1 + (b.x - 2); // both images carry 1 px of outline padding on each side
+            float left = Mathf.Round(160f - letters * sc / 2f) - sc;
+            Blackletter.Create(parent, "LogoAnti", left, y - 4f, "Anti", sc, HorizontalAlignmentOptions.Left, PaletteRole.Accent);
+            Blackletter.Create(parent, "LogoBacteria", left + (a.x - 2 + 1) * sc, y - 4f, "Bacteria", sc, HorizontalAlignmentOptions.Left, PaletteRole.Foreground);
+            UIFactory.Image(parent, "LogoRule", skin.pixel, 152f, y + 13f, 16f, UIFactory.Hair, PaletteRole.Accent); // short gold rule under the logo
         }
 
         private MenuScreen BuildModes()

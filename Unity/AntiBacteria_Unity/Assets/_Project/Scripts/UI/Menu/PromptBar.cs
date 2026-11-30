@@ -99,9 +99,11 @@ namespace AntiBacteria.UI.Menu
             for (int i = 0; i < n; i++)
             {
                 Slot sl = slots[i];
-                float gw = sl.glyph.sprite != null ? sl.glyph.sprite.rect.width : 0f;
-                sl.glyph.rectTransform.anchoredPosition = new Vector2(x, -2f); // centred on the capitals
-                sl.glyph.rectTransform.sizeDelta = new Vector2(gw, 11f);
+                // key glyphs at world pixel size (half a layout unit per pixel), centred on the row like the text
+                float gw = sl.glyph.sprite != null ? sl.glyph.sprite.rect.width * UIFactory.Hair : 0f;
+                float gh = sl.glyph.sprite != null ? sl.glyph.sprite.rect.height * UIFactory.Hair : 0f;
+                sl.glyph.rectTransform.anchoredPosition = new Vector2(x, -UIFactory.Snap((RowHeight - gh) * 0.5f));
+                sl.glyph.rectTransform.sizeDelta = new Vector2(gw, gh);
                 sl.label.rectTransform.anchoredPosition = new Vector2(x + gw + GlyphGap, 0f);
                 x += Width(i) + PromptGap;
             }
@@ -117,7 +119,7 @@ namespace AntiBacteria.UI.Menu
         private float Width(int i)
         {
             Slot sl = slots[i];
-            float gw = sl.glyph.sprite != null ? sl.glyph.sprite.rect.width + GlyphGap : 0f;
+            float gw = sl.glyph.sprite != null ? sl.glyph.sprite.rect.width * UIFactory.Hair + GlyphGap : 0f;
             return gw + UIFactory.Width(sl.label, sl.label.text);
         }
 

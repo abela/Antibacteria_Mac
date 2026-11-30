@@ -14,7 +14,8 @@ namespace AntiBacteria.UI.Menu
     /// </summary>
     public class RoguelikeHud : MonoBehaviour
     {
-        private const float BarW = 80f;
+        private const float BarW = 26f, PillW = 46f;
+        private const float Box = 9f, BoxStep = 10f;
 
         private UISkin skin;
         private RectTransform top, perksRow;
@@ -23,7 +24,7 @@ namespace AntiBacteria.UI.Menu
         private readonly List<GameObject> perkIcons = new List<GameObject>();
         private float clearLeft, flashLeft;
         private PaletteGraphic barTint;
-        private const int PerIconRow = 16;
+        private const int PerColumn = 12;
 
         public static RoguelikeHud Create(UISkin skin, RectTransform root)
         {
@@ -35,19 +36,19 @@ namespace AntiBacteria.UI.Menu
             var h = go.AddComponent<RoguelikeHud>();
             h.skin = skin;
 
-            // LV + XP bar, bottom centre of the screen (the top is the slow-motion meter and the room's exit gate),
-            // just above where the menus' button prompts appear.
-            h.top = UIFactory.Rect(rt, "XpBar", 160f, 0f, BarW + 40f, 16f, new Vector2(0.5f, 1f));
-            h.levelLabel = LiveText.Create(skin, h.top, "Level", 0f, 0f, () => Loc.Get(WordIDs.Lv) + " " + RoguelikeRun.Level,
+            // LV + XP bar, top right under the vitamins (the whole arena is on screen, the HUD lives in the margins).
+            h.top = UIFactory.Rect(rt, "XpBar", 0f, 0f, PillW, 8f, new Vector2(1f, 1f));
+            UIFactory.Pill(skin, h.top, "Backing", 0f, 0f, PillW, 8f);
+            h.levelLabel = LiveText.Create(skin, h.top, "Level", 3f, -4f, () => Loc.Get(WordIDs.Lv) + " " + RoguelikeRun.Level,
                 TMPro.HorizontalAlignmentOptions.Left, role: PaletteRole.Accent);
-            UIFactory.Frame(skin, h.top, 38f, 4f, 38f + BarW + 1f, 8f, PaletteRole.Foreground, false);
-            h.barFill = UIFactory.Image(h.top, "Fill", skin.pixel, 39f, 5f, 1f, 3f, PaletteRole.Accent);
-            PinToScreenCorner.Pin(h.top, new Vector2(0.5f, 0f), new Vector2(0f, 14f));
+            UIFactory.Image(h.top, "BarBack", skin.pixel, PillW - BarW - 3f, 3.5f, BarW, 1f, PaletteRole.PanelEdge);
+            h.barFill = UIFactory.Image(h.top, "Fill", skin.pixel, PillW - BarW - 3f, 3.5f, 1f, 1f, PaletteRole.Accent);
+            PinToScreenCorner.Pin(h.top, new Vector2(1f, 1f), new Vector2(4f, 11f));
             h.barTint = h.barFill.GetComponent<PaletteGraphic>();
 
-            // Perks taken, bottom left.
-            h.perksRow = UIFactory.Rect(rt, "Perks", 0f, 0f, 200f, 14f, new Vector2(0f, 0f));
-            PinToScreenCorner.Pin(h.perksRow, Vector2.zero, new Vector2(4f, 3f));
+            // Perks taken: a column of rarity-edged boxes on the right, under the XP bar.
+            h.perksRow = UIFactory.Rect(rt, "Perks", 0f, 0f, 60f, 140f, new Vector2(1f, 1f));
+            PinToScreenCorner.Pin(h.perksRow, new Vector2(1f, 1f), new Vector2(4f, 22f));
 
             // Above the player (the camera keeps them in the middle of the screen).
             h.clearTitle = LiveText.Create(skin, rt, "RoomClear", 160f, 34f, () => Loc.Get(WordIDs.RoomClear).ToUpperInvariant(),
@@ -99,9 +100,9 @@ namespace AntiBacteria.UI.Menu
         public void Redraw()
         {
             levelLabel.Refresh();
-            float w = Mathf.Round(BarW * RoguelikeRun.Xp01);
-            barFill.enabled = w >= 1f;
-            barFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(1f, w), 3f);
+            float w = UIFactory.Snap(BarW * RoguelikeRun.Xp01);
+            barFill.enabled = w >= 0.5f;
+            barFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(0.5f, w), 1f);
 
             foreach (GameObject g in perkIcons) Destroy(g);
             perkIcons.Clear();
@@ -110,16 +111,18 @@ namespace AntiBacteria.UI.Menu
             {
                 int r = RoguelikeRun.Rank(p.id);
                 if (r == 0) continue;
-                // 16 a row; later rows stack upward so the first row stays on the bottom edge.
-                float x = (n % PerIconRow) * 12f, y = -(n / PerIconRow) * 15f;
+                // A column down the right edge; when it is full the next column goes to its left.
+                float x = 60f - Box - (n / PerColumn) * BoxStep, y = (n % PerColumn) * BoxStep;
                 n++;
-                var holder = UIFactory.Rect(perksRow, "Perk" + p.id, x, y, 9f, 13f, new Vector2(0f, 1f));
-                RectTransform iconRt = UIFactory.Rect(holder, "Icon", 0f, 0f, 9f, 9f, new Vector2(0f, 1f));
+                var holder = UIFactory.Rect(perksRow, "Perk" + p.id, x, y, Box, Box, new Vector2(0f, 1f));
+                UIFactory.Pill(skin, holder, "Box", 0f, 0f, Box, Box, PaletteRole.Panel, PerkCards.RarityRole(p.rarity));
+                // the 9 px icon at world pixel size (half a unit per pixel), then the rank as dots under it
+                RectTransform iconRt = UIFactory.Rect(holder, "Icon", 2.5f, 1.5f, 4.5f, 4.5f, new Vector2(0f, 1f));
                 var icon = iconRt.gameObject.AddComponent<Image>();
                 icon.sprite = PerkIcons.Get(p.id);
                 icon.material = skin.paletteMaterial;
                 icon.raycastTarget = false;
-                for (int i = 0; i < r; i++) UIFactory.Image(holder, "Pip", skin.pixel, i * 2f, 11f, 1f, 1f, PaletteRole.Accent);
+                for (int i = 0; i < r; i++) UIFactory.Image(holder, "Pip", skin.pixel, 2.5f + i * 1f, 7f, 0.5f, 0.5f, PaletteRole.Accent);
                 perkIcons.Add(holder.gameObject);
             }
         }

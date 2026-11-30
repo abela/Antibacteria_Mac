@@ -20,6 +20,13 @@ namespace AntiBacteria.UI.Menu
 
         public static int ScaleFor(int screenW, int screenH) => AntiBacteria.Core.PixelScreen.ScaleFor(screenW, screenH);
 
+        /// <summary>
+        /// World pixels per layout unit. Menus are laid out on the 320x180 grid at 2 world pixels per unit, so they
+        /// fill the 640x360 view while their text (half-size pixel font) and hairlines stay at 1 world pixel.
+        /// The HUD uses the same 2 so its icons and numbers match the menus' text; the cursor stays at world size (1).
+        /// </summary>
+        public int UnitPixels => GetComponent<PixelCursor>() != null ? 1 : 2;
+
         private void OnEnable()
         {
             scaler = GetComponent<CanvasScaler>();
@@ -38,7 +45,7 @@ namespace AntiBacteria.UI.Menu
             lastVersion = AntiBacteria.Core.PixelScreen.Version;
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             scaler.referencePixelsPerUnit = 16f;
-            scaler.scaleFactor = ScaleFor(lastW, lastH);
+            scaler.scaleFactor = ScaleFor(lastW, lastH) * UnitPixels;
         }
     }
 }

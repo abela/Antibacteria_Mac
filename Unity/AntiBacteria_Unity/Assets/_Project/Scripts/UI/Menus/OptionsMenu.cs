@@ -32,11 +32,15 @@ namespace AntiBacteria.UI.Menus
                 () => GameSettings.ScreenShake, GameSettings.SetScreenShake));
             y += step;
             // The palettes as a row of colour swatches (no names): the frame marks the one in use.
-            s.Add(PaletteSwatches.Create(skin, t, "Palette", y, () => Loc.Get(WordIDs.Palette),
-                () => Palettes() != null ? Palettes().Count : 0,
-                i => Palettes() != null ? Palettes().GetPalette(i) : null,
-                CurrentPalette, SetPalette));
-            y += step;
+            // Hidden while the game has a single palette (the lit redesign ships Moonlight only for now).
+            if (Palettes() == null || Palettes().Count > 1)
+            {
+                s.Add(PaletteSwatches.Create(skin, t, "Palette", y, () => Loc.Get(WordIDs.Palette),
+                    () => Palettes() != null ? Palettes().Count : 0,
+                    i => Palettes() != null ? Palettes().GetPalette(i) : null,
+                    CurrentPalette, SetPalette));
+                y += step;
+            }
             if (GameSettings.HasDisplayOption)
             {
                 s.Add(MenuOption.Choice(skin, t, "Display", y, () => Loc.Get(WordIDs.DisplayMode),

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: UISkin
   m_EditorClassIdentifier: Assembly-CSharp::AntiBacteria.UI.Menu.UISkin
   font: {fileID: 11400000, guid: 3bd28270b4c83402d9fe40b8320afc02, type: 2}
-  fontSize: 16
+  fontSize: 8
   rowHeight: 16
   pixel: {fileID: 21300000, guid: cba2c3379ccee40c09b23c9a391242cb, type: 3}
   arrow: {fileID: 21300000, guid: ea19f660caedc4fdfa90b36f27487903, type: 3}

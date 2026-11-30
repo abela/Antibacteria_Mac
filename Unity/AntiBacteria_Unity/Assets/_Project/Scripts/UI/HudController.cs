@@ -2,6 +2,7 @@ using AntiBacteria.Core;
 using AntiBacteria.Gameplay.Bonuses;
 using AntiBacteria.Gameplay.Level;
 using AntiBacteria.Gameplay.Player;
+using AntiBacteria.UI.Menu;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -39,8 +40,12 @@ namespace AntiBacteria.UI
         private void OnEnable() => GameSession.Changed += RefreshSession;
         private void OnDisable() => GameSession.Changed -= RefreshSession;
 
+        // Lit style: pills behind the hearts and the vitamin count.
+        private RectTransform heartsPill;
+
         private void Start()
         {
+            BuildBacking();
             BuildBuffSlots();
             RefreshSession();
             if (levelText != null && RoguelikeRun.Active) levelText.SetText(Loc.Get(WordIDs.Room) + " " + RoguelikeRun.Room);
@@ -273,6 +278,131 @@ namespace AntiBacteria.UI
             }
             PlaceShield();
         }
+
+        // Lit style: pills behind the hearts, the vitamin count, the room / level name and the slow-motion meter.
+        private RectTransform vitaminsPill, levelPill, meterPill, timerPill;
+
+        private void BuildBacking()
+        {
+            Sprite px = BonusSettings.Current != null ? BonusSettings.Current.pixel : null;
+            if (px == null) return;
+            if (hearts.Length > 0 && hearts[0] != null) heartsPill = NewPill(px, "HeartsBacking");
+            if (vitaminsText != null) { vitaminsPill = NewPill(px, "VitaminsBacking"); HideOwnBacking(vitaminsText.transform); }
+            if (levelText != null)
+            {
+                // the room / level name goes top left, under the hearts and the bonus slots
+                var lrt = (RectTransform)levelText.transform;
+                lrt.anchorMin = lrt.anchorMax = new Vector2(0f, 1f);
+                lrt.anchoredPosition = new Vector2(8f, -34f);
+                levelPill = NewPill(px, "LevelBacking");
+                HideOwnBacking(levelText.transform);
+            }
+            if (timerText != null) { timerPill = NewPill(px, "TimerBacking"); HideOwnBacking(timerText.transform); }
+            Transform frame = transform.Find("MeterFrame");
+            if (frame != null && meterFill != null)
+            {
+                if (frame.GetComponent<Image>() is Image fi) fi.enabled = false; // the pill replaces the old frame
+                meterPill = NewPill(px, "MeterBacking");
+            }
+            FitPills();
+        }
+
+        private RectTransform NewPill(Sprite px, string name)
+        {
+            RectTransform p = UIFactory.Pill(px, transform, name, 0f, 0f, 10f, 10f);
+            p.SetSiblingIndex(0);
+            return p;
+        }
+
+        /// <summary>PixelText draws a flat background box of its own; the pill takes its place.</summary>
+        private static void HideOwnBacking(Transform text)
+        {
+            Transform b = text.Find("Backing");
+            if (b != null && b.GetComponent<Graphic>() is Graphic g) g.canvasRenderer.SetAlpha(0f); // PixelText re-enables it
+        }
+
+        private void LateUpdate()
+        {
+            FitPills(); // cheap; follows growing numbers, extra hearts and screen resizes
+            if (vitaminsPill != null) HideOwnBacking(vitaminsText.transform);
+            if (levelPill != null) HideOwnBacking(levelText.transform);
+            if (timerPill != null) HideOwnBacking(timerText.transform);
+        }
+
+        private void FitPills()
+        {
+            if (heartsPill != null)
+            {
+                var items = new System.Collections.Generic.List<RectTransform>();
+                foreach (Image h in hearts) if (h != null && h.enabled) items.Add(h.rectTransform);
+                FitPill(heartsPill, items);
+            }
+            if (vitaminsPill != null)
+            {
+                var items = new System.Collections.Generic.List<RectTransform>();
+                Transform icon = transform.Find("VitaminIcon");
+                if (icon != null && icon.gameObject.activeInHierarchy) items.Add((RectTransform)icon);
+                Glyphs(vitaminsText.transform, items);
+                FitPill(vitaminsPill, items);
+            }
+            if (levelPill != null)
+            {
+                var items = new System.Collections.Generic.List<RectTransform>();
+                if (levelText.gameObject.activeInHierarchy) Glyphs(levelText.transform, items);
+                FitPill(levelPill, items);
+            }
+            if (timerPill != null)
+            {
+                var items = new System.Collections.Generic.List<RectTransform>();
+                if (timerText.gameObject.activeInHierarchy) Glyphs(timerText.transform, items);
+                FitPill(timerPill, items);
+            }
+            if (meterPill != null)
+            {
+                var items = new System.Collections.Generic.List<RectTransform>();
+                if (meterFill.gameObject.activeInHierarchy) { items.Add(meterFill); items.Add((RectTransform)transform.Find("MeterFrame")); }
+                FitPill(meterPill, items, 2f, 2f);
+            }
+        }
+
+        private static void Glyphs(Transform text, System.Collections.Generic.List<RectTransform> items)
+        {
+            foreach (Graphic g in text.GetComponentsInChildren<Graphic>())
+                if (g.enabled && g.gameObject.name != "Backing") items.Add(g.rectTransform);
+        }
+
+        /// <summary>
+        /// Size a pill around the items, anchored where the first item is anchored (a screen corner), so it stays
+        /// put when the canvas scale changes.
+        /// </summary>
+        private static void FitPill(RectTransform pill, System.Collections.Generic.List<RectTransform> items, float padX = 4f, float padY = 3f)
+        {
+            var parent = (RectTransform)pill.parent;
+            bool any = false;
+            Vector2 min = Vector2.zero, max = Vector2.zero;
+            var c = new Vector3[4];
+            Vector2 anchor = new Vector2(0f, 1f);
+            foreach (RectTransform r in items)
+            {
+                if (r == null) continue;
+                if (!any) anchor = TopAnchor(r);
+                r.GetWorldCorners(c);
+                Vector2 a = parent.InverseTransformPoint(c[0]), b = parent.InverseTransformPoint(c[2]);
+                if (!any) { min = a; max = b; any = true; }
+                else { min = Vector2.Min(min, a); max = Vector2.Max(max, b); }
+            }
+            pill.gameObject.SetActive(any);
+            if (!any) return;
+            pill.anchorMin = pill.anchorMax = anchor;
+            pill.pivot = new Vector2(0f, 1f);
+            Rect pr = parent.rect;
+            Vector2 anchorPoint = new Vector2(pr.xMin + anchor.x * pr.width, pr.yMin + anchor.y * pr.height);
+            pill.anchoredPosition = new Vector2(Mathf.Round(min.x - padX - anchorPoint.x), Mathf.Round(max.y + padY - anchorPoint.y));
+            pill.sizeDelta = new Vector2(Mathf.Round(max.x - min.x + 2f * padX), Mathf.Round(max.y - min.y + 2f * padY));
+        }
+
+        /// <summary>The item's anchor if it is a single point (a corner or edge), else top left.</summary>
+        private static Vector2 TopAnchor(RectTransform r) => r.anchorMin == r.anchorMax ? r.anchorMin : new Vector2(0f, 1f);
 
         private void RefreshSession()
         {
