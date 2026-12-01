@@ -38,7 +38,22 @@ for k in range(4):
     lg, s = legs(k)
     HERO['hero_run_%d' % k] = dict(lg, **dict(RELAX, HZ=.5 + .18 * s))
     HERO['hero_rungun_%d' % k] = dict(lg, **AIM)
-JOBS = [(n, 'hero', ((-1.55, -1.45, -1.1), (1.6, 2.15 if 'win' in n else 1.5 if 'hit' in n else 1.15, 2.3)), .09, .04, 1.32, dict(kw, KEYWARM=1.)) for n, kw in HERO.items()]
+# ---- the couch scene (main menu): he sits with a mug and no blaster. His idle is smooth, not stop-motion: ClayHouse moves
+# the mug arm of these meshes itself (ClayArm), so every sitting frame has the SAME arm pose, held clear of the belly, and
+# only the eyes differ (open, half shut, shut, looking at the empty cushion). On Play he hops down with the blaster.
+SIT = dict(FLY=.33, FLZ=.54, FRY=.29, FRZ=.38, GUN=0., HX=1.12, HY=-.62, HZ=.3)
+CUP = dict(MUG=1., AFX=-.8, AFY=-.42, AFZ=.98, MUGX=-.59, MUGY=-.32, MUGZ=1.21)     # ClayArm in ClayHouse.cs uses the same numbers
+HERO['hero_sit_0'] = dict(SIT, **CUP)
+HERO['hero_lid_0'] = dict(SIT, **CUP, BLINK=.5)
+HERO['hero_blink_0'] = dict(SIT, **CUP, BLINK=1.)
+HERO['hero_glance_0'] = dict(SIT, **CUP, LKX=.5, LKY=-.2)
+HERO['hero_glance_1'] = dict(SIT, **CUP, LKX=.5, LKY=-.2, BLINK=.42)
+HERO['hero_up_0'] = dict(SIT, HX=1.06, HY=-.6, HZ=.5, AFX=-1.06, AFY=-.6, AFZ=.5, LKX=0., LKY=.05, BOB=.04, SQ=.05)
+HERO['hero_up_1'] = dict(G, **RELAX, AFX=-1., AFY=-.5, AFZ=.45, LKX=0., LKY=.05, BOB=-.2, SQ=-.12)
+HERO['hero_ready_0'] = dict(G, HX=1., HY=.25, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, BOB=.05, SQ=.06)
+HERO['hero_ready_1'] = dict(G, HX=1., HY=.2, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05)
+def top(n): return 2.15 if ('win' in n or 'ready' in n) else 1.5 if 'hit' in n else 1.15
+JOBS = [(n, 'hero', ((-1.55, -1.45, -1.1), (1.6, top(n), 2.3)), .09, .04, 1.32, dict(kw, KEYWARM=1.)) for n, kw in HERO.items()]
 for k in range(4):
     ph = k / 4
     JOBS.append(('corosia_%d' % k, 'corosia', ((-1.5, -1.5, -1.5), (1.5, 1.5, 1.5)), .085, .05, 1.3, {'PH': ph, 'FINE(m)': '((m)>1.1&&((m)<4.5||(m)>7.5))'}))
@@ -54,7 +69,7 @@ if __name__ == '__main__':
         m = bake.build(char, box, cc, cf, **kw)
         v, t = export(m, '%s/%s.claymesh' % (OUT, name), yoff)
         stats[name] = t; print(name, 'verts', v, 'tris', t, flush=True)
-        if name in ('hero_hit_0', 'hero_hit_1', 'hero_win_0', 'hero_win_1', 'hero_idle_0', 'hero_run_1', 'hero_shoot_0', 'hero_shoot_1', 'hero_rungun_3', 'corosia_0', 'rednoise_1', 'loctopus_1'):
+        if name.startswith('hero_') and (not only or len(only) > 0):
             shots.append(bake.preview(m, 300, yaw=.6, pitch=.35, tx=-.1, ty=.1, scale=.36))
     json.dump(stats, open(OUT + '/stats.json', 'w'), indent=1)
     if shots:

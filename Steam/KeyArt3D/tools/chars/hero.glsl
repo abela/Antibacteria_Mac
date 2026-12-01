@@ -1,6 +1,7 @@
-// The hero: a white blood cell with a toy blaster. The pose comes from defines (hand, blaster direction, feet, bob, squash).
+// The hero: a white blood cell with a toy blaster. The pose comes from defines (hand, blaster direction, feet, bob, squash,
+// and for the couch scene: GUN 0 = empty hand, MUG 1 = a mug in the other hand, BLINK 0..1 = eyelids, LKX/LKY = where he looks).
 const vec3 BODY=vec3(.97,.91,.8);const vec3 BODY2=vec3(.2,.27,.5);const vec3 EMIS=vec3(.45,.8,1.);
-const vec3 LOOK=normalize(vec3(.28,.08,1.));
+const vec3 LOOK=normalize(vec3(LKX,LKY,1.));         // where the eyes look (the couch poses glance aside)
 const vec3 EL=vec3(-.34,.2,.72);const vec3 ER=vec3(.36,.2,.7);
 const vec3 GH=vec3(HX,HY,HZ);                      // the blaster hand
 const vec3 GD=normalize(vec3(GDX,GDY,GDZ));        // where the blaster points
@@ -37,15 +38,23 @@ float ringD(vec3 p){vec2 s=gunS(p);return min(length(s-vec2(.4,.1))-.04,length(s
 float tipD(vec3 p){vec2 s=gunS(p);return length(s-vec2(.87,0.))-.115;}
 float nucD(vec3 p){vec3 q=p-(vec3(-.05,.0,.0)+LOOK*.1);
   float d=sdEll(q,vec3(.5,.42,.42));d=smin(d,sdSph(q-vec3(.3,.2,.05),.3),.18);return smin(d,sdSph(q-vec3(-.32,-.15,.08),.28),.18);}
+// the couch poses: a mug in the free hand (MUG 1), at MUGX/Y/Z, tipped back toward the mouth by MUGT
+vec3 mugQ(vec3 p){vec3 q=p-vec3(MUGX,MUGY,MUGZ);q.yz=rot(MUGT)*q.yz;return q;}
+float mugD(vec3 p){vec3 q=mugQ(p);
+  float d=max(length(q.xz)-.2,abs(q.y)-.19)-.03;
+  d=smax(d,-max(length(q.xz)-.155,-(q.y+.1)),.02);
+  vec3 h=q-vec3(-.26,0.,0.);return smin(d,length(vec2(length(h.xy)-.11,h.z))-.042,.03);}
+float teaD(vec3 p){vec3 q=mugQ(p);return max(length(q.xz)-.165,abs(q.y-.07)-.03);}
 vec2 mapC(vec3 p){
   vec3 q=p-UPB;
   vec2 r=vec2(1e5,0.);U(r,bodyD(p),1.);
   U(r,min(sdSph(q-EL,.25),sdSph(q-ER,.25)),2.);
-  U(r,min(lid(q,EL,.25,vec3(.42,1.,.3),.68),lid(q,ER,.25,vec3(-.3,1.,.3),.74)),1.25);
+  U(r,min(lid(q,EL,.25,vec3(.42,1.,.3),mix(.68,-1.3,BLINK)),lid(q,ER,.25,vec3(-.3,1.,.3),mix(.74,-1.3,BLINK))),1.25);
   U(r,min(sdCap(q,vec3(-.56,.53,.78),vec3(-.17,.43,.94),.048),sdCap(q,vec3(.19,.47,.93),vec3(.56,.6,.77),.048)),3.);
   float tt=sdCap(q,MC+vec3(-.17,.03,.03),MC+vec3(.17,.08,.03),.055);U(r,max(tt,mouthD(q)-.01),8.);
   U(r,sdEll(q-(MC+vec3(.01,-.15,-.05)),vec3(.15,.07,.15)),9.);
-  U(r,gunD(q),5.);U(r,ringD(q),7.);U(r,tipD(q),6.);
+  if(GUN>.5){U(r,gunD(q),5.);U(r,ringD(q),7.);U(r,tipD(q),6.);}
+  if(MUG>.5){U(r,mugD(q),10.);U(r,teaD(q),3.);}
   return r;}
 void matC(vec3 w,float m,inout Mat M){
   vec3 q=w-UPB;
@@ -61,5 +70,6 @@ void matC(vec3 w,float m,inout Mat M){
   }else if(m<2.5){
     float ir=max(pup(q,EL,LOOK,.72),pup(q,ER,LOOK,.72));float pu=max(pup(q,EL,LOOK,.5),pup(q,ER,LOOK,.5));
     M.alb=mix(M.alb,vec3(.2,.42,.85),ir);M.alb=mix(M.alb,vec3(.03,.04,.09),pu);shine(q,q.x<0.?EL:ER,LOOK,M);
-  }else if(m>6.5&&m<7.5){M.spec=1.;M.gloss=60.;}
+  }else if(m>6.5&&m<7.5){M.spec=1.;M.gloss=60.;
+  }else if(m>9.5){M.alb=vec3(.78,.17,.12);M.spec=.9;M.gloss=60.;M.sss=.2;}
 }

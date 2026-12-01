@@ -189,11 +189,9 @@ namespace AntiBacteria.Clay
 
         private bool menuMode;
         private static readonly Rect MenuRect = new Rect(-17f, -11.5f, 34f, 23f);
-        private class Wanderer { public ClayPuppet puppet; public Vector2 pos, dir; public float speed, turn, yaw; public ClayRole role; }
-        private readonly List<Wanderer> wanderers = new List<Wanderer>();
-        private static readonly string[] MenuCast = { "enemy_spiky", "enemy_spiky", "enemy_rednoise", "enemy_rednoise", "enemy_loctopus", "enemy_gnida", "enemy_zigzag",
-            "enemy_spiral", "enemy_big", "enemy_adrenalium", "enemy_bighunter", "enemy_zamri", "enemy_spiky", "enemy_loctopus", "cat_head", "enemy_sunux" };
-        private static readonly float[] MenuSize = { 1.06f, 1.06f, 0.94f, 0.94f, 1.06f, 0.94f, 0.94f, 0.94f, 1.7f, 0.94f, 2.06f, 1.06f, 1.06f, 1.06f, 0.56f, 1.94f };
+        /// <summary>The main menu's set: the hero's living room (he leaves it every time a game is started).</summary>
+        private ClayHouse house;
+        private System.Func<System.Action, bool> exitHook;
         public Camera Cam => clayCam;
 
         // ------------------------------------------------------------------ start-up
@@ -224,6 +222,8 @@ namespace AntiBacteria.Clay
             PlayerController.Fired += OnFired;
             AntiBacteria.Gameplay.Roguelike.RoguelikeRoom.RoomCleared += OnCleared;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            exitHook = OnMenuExit;
+            Core.SceneFlow.MenuExit = exitHook;
         }
 
         private void OnDisable()
@@ -232,9 +232,13 @@ namespace AntiBacteria.Clay
             PlayerController.Fired -= OnFired;
             AntiBacteria.Gameplay.Roguelike.RoguelikeRoom.RoomCleared -= OnCleared;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            if (Core.SceneFlow.MenuExit == exitHook) Core.SceneFlow.MenuExit = null;
         }
 
         private void OnSceneLoaded(Scene s, LoadSceneMode m) => Teardown();
+
+        /// <summary>A game was started from the main menu: the hero leaves his house first, then the level loads.</summary>
+        private bool OnMenuExit(System.Action load) => menuMode && house != null && house.Leave(load);
 
         // ------------------------------------------------------------------ mouse and labels under the tilted camera
 
@@ -265,7 +269,8 @@ namespace AntiBacteria.Clay
             Vector2 half = bounds.size * 0.5f * ClaySpace.S;
             var set = new GameObject("Set").transform;
             set.SetParent(world, false);
-            ClayArena.Build(half, set, lib.clay, lib.floor != null ? lib.floor : lib.clay, 7);
+            if (menuMode) house = ClayHouse.Build(set, lib);
+            else ClayArena.Build(half, set, lib.clay, lib.floor != null ? lib.floor : lib.clay, 7);
             set.position = ClaySpace.ToClay(bounds.center);
 
             key = NewLight("Key light", LightType.Directional);
@@ -332,48 +337,13 @@ namespace AntiBacteria.Clay
             UpdateCamera(0f);
         }
 
-        /// <summary>Behind the menus: the dish with the cast wandering about, and the hero waiting.</summary>
+        /// <summary>Behind the menus: his living room, lit by his own lamp.</summary>
         private void BuildMenuCast()
         {
-            var rng = new System.Random(20);
-            for (int i = 0; i < MenuCast.Length; i++)
-            {
-                ClayRole role = RoleFor(MenuCast[i]);
-                Mesh[] clip = role != null ? lib.Get(role.clip) : null;
-                if (clip == null) continue;
-                var w = new Wanderer { role = role, puppet = ClayPuppet.Create(role.clip, lib.clay, world) };
-                w.puppet.Scale = MenuSize[i] * ClaySpace.S / role.fit;
-                w.puppet.Play(clip, role.fps);
-                w.pos = new Vector2(Mathf.Lerp(-13f, 13f, (float)rng.NextDouble()), Mathf.Lerp(-8f, 8f, (float)rng.NextDouble()));
-                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-                w.dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                w.speed = Mathf.Lerp(0.5f, 1.5f, (float)rng.NextDouble());
-                w.turn = Mathf.Lerp(-25f, 25f, (float)rng.NextDouble());
-                w.yaw = Mathf.Atan2(w.dir.x, w.dir.y) * Mathf.Rad2Deg;
-                wanderers.Add(w);
-            }
-            if (heroIdle != null)
-            {
-                ClayPuppet hero = ClayPuppet.Create("Hero", lib.clay, world);
-                hero.Scale = 1.5f; hero.Play(heroIdle, 2f);
-                hero.transform.SetPositionAndRotation(ClaySpace.ToClay(new Vector2(7.2f, -3.4f)), Quaternion.Euler(25f, 0f, 0f) * Quaternion.Euler(0f, 205f, 0f));
-            }
-            if (lamp != null) lamp.intensity = lampBase = 240f;
+            if (house != null) house.SetLights(key, lamp);
+            if (lamp != null) lampBase = lamp.intensity;
             var mb = FindFirstObjectByType<AntiBacteria.UI.Menu.MenuBackdrop>();
             if (mb != null) mb.gameObject.SetActive(false);                        // the pixel backdrop: this set replaces it
-        }
-
-        private void StepMenu(float dt)
-        {
-            foreach (Wanderer w in wanderers)
-            {
-                w.dir = (Vector2)(Quaternion.Euler(0f, 0f, w.turn * dt) * w.dir);
-                w.pos += w.dir * (w.speed * dt);
-                if (Mathf.Abs(w.pos.x) > 14.5f) { w.dir.x = -Mathf.Sign(w.pos.x) * Mathf.Abs(w.dir.x); w.pos.x = Mathf.Clamp(w.pos.x, -14.5f, 14.5f); }
-                if (Mathf.Abs(w.pos.y) > 9.2f) { w.dir.y = -Mathf.Sign(w.pos.y) * Mathf.Abs(w.dir.y); w.pos.y = Mathf.Clamp(w.pos.y, -9.2f, 9.2f); }
-                w.yaw = Mathf.LerpAngle(w.yaw, Mathf.Atan2(w.dir.x, w.dir.y) * Mathf.Rad2Deg, 1f - Mathf.Exp(-6f * dt));
-                w.puppet.transform.SetPositionAndRotation(ClaySpace.ToClay(w.pos, w.role.hover * w.puppet.Scale), leanRot * Quaternion.Euler(0f, w.yaw, 0f));
-            }
         }
 
         private Light NewLight(string name, LightType type)
@@ -388,14 +358,14 @@ namespace AntiBacteria.Clay
         {
             if (gameCam != null && world != null) gameCam.cullingMask = gameMask;
             foreach (Track t in tracks) if (t.enemy != null && t.onHurt != null) t.enemy.Hurt -= t.onHurt;
-            tracks.Clear(); seen.Clear(); byEnemy.Clear(); pellets.Clear(); wanderers.Clear();
+            tracks.Clear(); seen.Clear(); byEnemy.Clear(); pellets.Clear();
             if (world != null)
             {
                 RenderSettings.ambientMode = oldAmbientMode; RenderSettings.ambientSkyColor = oldSky;
                 RenderSettings.ambientEquatorColor = oldEquator; RenderSettings.ambientGroundColor = oldGround;
                 Destroy(world.gameObject);
             }
-            world = null; fx = null; clayCam = null; arena = null; gameCam = null; vig = null; bloom = null; ca = null;
+            world = null; fx = null; clayCam = null; arena = null; gameCam = null; vig = null; bloom = null; ca = null; house = null;
         }
 
         // ------------------------------------------------------------------ per frame
@@ -432,7 +402,7 @@ namespace AntiBacteria.Clay
             }
             if (menuMode)
             {
-                StepMenu(Time.unscaledDeltaTime);
+                if (house != null) house.Tick(Time.unscaledDeltaTime);
                 fx.Tick(dt, Vector3.zero);
                 return;
             }
@@ -469,11 +439,11 @@ namespace AntiBacteria.Clay
         private void UpdateCamera(float dt)
         {
             if (clayCam == null) return;
+            if (menuMode && house != null) { house.Frame(clayCam); return; }       // the house has its own, side-on view
             float halfH = viewHalfHeight;
             float halfW = halfH * clayCam.aspect, halfD = halfH / Mathf.Cos(tilt * Mathf.Deg2Rad);
             PlayerController pc = menuMode ? null : PlayerController.Current;
             Vector2 target = pc != null ? (Vector2)pc.transform.position : camGame;
-            if (menuMode) target = new Vector2(Mathf.Sin(Time.unscaledTime * 0.11f) * 1.6f, Mathf.Sin(Time.unscaledTime * 0.07f + 1f) * 0.9f);
             if (!camInit) { camGame = target; camInit = true; }
             camGame = Vector2.Lerp(camGame, target, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
             Vector2 c = camGame;

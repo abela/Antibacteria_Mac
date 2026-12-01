@@ -85,6 +85,12 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 896370846152848cca71386cbd775903, type: 3}
     - {fileID: -8670151273213183110, guid: 3ead9fad4e56e4998a964c31585e6e22, type: 3}
     - {fileID: -8670151273213183110, guid: 0efaa991a267e4da284eec35322441de, type: 3}
+  - name: couch
+    frames:
+    - {fileID: -8670151273213183110, guid: 8f876d3d5e94340469eeddaff12485ef, type: 3}
+  - name: cushion
+    frames:
+    - {fileID: -8670151273213183110, guid: 61847e139f51441899a3242002762056, type: 3}
   - name: defender
     frames:
     - {fileID: -8670151273213183110, guid: 5604fe59ff7b04936be726108c685003, type: 3}
@@ -97,12 +103,21 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 1fe8d463110f845d68d8ca262d1d34b4, type: 3}
     - {fileID: -8670151273213183110, guid: 8df9d054eed024fb6a2caf86c63c56af, type: 3}
     - {fileID: -8670151273213183110, guid: a9eda0eab767e4a1b9b59f9c881d9a93, type: 3}
+  - name: door
+    frames:
+    - {fileID: -8670151273213183110, guid: 8c2b4eb1d73df467cb77b42bde4e634b, type: 3}
+  - name: doorframe
+    frames:
+    - {fileID: -8670151273213183110, guid: 3bca9c3573d7844e09e0ddbf133e1e33, type: 3}
   - name: flag
     frames:
     - {fileID: -8670151273213183110, guid: 30496139c78d042039f4f1d4bcf60d26, type: 3}
     - {fileID: -8670151273213183110, guid: 096467c32a24e434e959e48b5b1563a6, type: 3}
     - {fileID: -8670151273213183110, guid: b731a77f5d3394024a180f13376460e4, type: 3}
     - {fileID: -8670151273213183110, guid: 8d64de7d5df3040769240fb5e276820b, type: 3}
+  - name: frame
+    frames:
+    - {fileID: -8670151273213183110, guid: af43d5e9cfe2c4458a1e2509dcfc9ee1, type: 3}
   - name: frunctus
     frames:
     - {fileID: -8670151273213183110, guid: c6f4993d48abd43e4826c34634fbd0f0, type: 3}
@@ -115,6 +130,22 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 50f583e25723c4b82b8d05133d23331c, type: 3}
     - {fileID: -8670151273213183110, guid: a34405986376f426bb51e586c359f4f4, type: 3}
     - {fileID: -8670151273213183110, guid: 1f3b372a467bf416a8e23e74cc4ba8b8, type: 3}
+  - name: gun
+    frames:
+    - {fileID: -8670151273213183110, guid: faf305f12c1d74c91a6f1ecfdd8ef7f0, type: 3}
+  - name: gunfat
+    frames:
+    - {fileID: -8670151273213183110, guid: fca64fb81dea54681811be4619d07d91, type: 3}
+  - name: gunlong
+    frames:
+    - {fileID: -8670151273213183110, guid: 9deba32c8686d4ee781d3db81f6b9d78, type: 3}
+  - name: hero_blink
+    frames:
+    - {fileID: -8670151273213183110, guid: 8dd5a5767610f4d76adc4c7e30e83f4e, type: 3}
+  - name: hero_glance
+    frames:
+    - {fileID: -8670151273213183110, guid: 9f3362f5e0a4b41778ea685a2b368212, type: 3}
+    - {fileID: -8670151273213183110, guid: 418e80ff7c442444991c1260f37cf3cc, type: 3}
   - name: hero_hit
     frames:
     - {fileID: -8670151273213183110, guid: 29fc8ed10e194418aab2fcaba65dd163, type: 3}
@@ -123,6 +154,13 @@ MonoBehaviour:
     frames:
     - {fileID: -8670151273213183110, guid: 1694e8ad002f54036887918a232f301e, type: 3}
     - {fileID: -8670151273213183110, guid: c57c3dbec52cb41f3bb0f80a7efa623f, type: 3}
+  - name: hero_lid
+    frames:
+    - {fileID: -8670151273213183110, guid: 2bcd5874d66694ddca7a5291bd337797, type: 3}
+  - name: hero_ready
+    frames:
+    - {fileID: -8670151273213183110, guid: d8fb481e7f6a6420a8346f5afe434334, type: 3}
+    - {fileID: -8670151273213183110, guid: 60774e74031a94adaa2e7d3f0050a5c5, type: 3}
   - name: hero_run
     frames:
     - {fileID: -8670151273213183110, guid: 344c3bb29d6624aa78c26f7bc120207a, type: 3}
@@ -139,6 +177,13 @@ MonoBehaviour:
     frames:
     - {fileID: -8670151273213183110, guid: 042437db5fcbb482fa8937c03a7d96d4, type: 3}
     - {fileID: -8670151273213183110, guid: db77cbaa3700b4bba8e8f05e66c84dd4, type: 3}
+  - name: hero_sit
+    frames:
+    - {fileID: -8670151273213183110, guid: 53bc827f69ba04653814eb1ce085b03e, type: 3}
+  - name: hero_up
+    frames:
+    - {fileID: -8670151273213183110, guid: da0adc0ec622f41a1b3049d94a4cc737, type: 3}
+    - {fileID: -8670151273213183110, guid: 56bb164908fab4f5c8bd9002c2780bc6, type: 3}
   - name: hero_win
     frames:
     - {fileID: -8670151273213183110, guid: 27eb52b33b5ea4438b1f97a4942eacb7, type: 3}
@@ -155,6 +200,9 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: e55280dce575d449e96ad642fc039655, type: 3}
     - {fileID: -8670151273213183110, guid: 53ffd9c313f1c4dd0874c8a0c6f4d105, type: 3}
     - {fileID: -8670151273213183110, guid: 31861910f39da46a18060972d804a758, type: 3}
+  - name: lamp
+    frames:
+    - {fileID: -8670151273213183110, guid: a0dd60ef9e6fd4637bbbae485b47b532, type: 3}
   - name: loctopus
     frames:
     - {fileID: -8670151273213183110, guid: f1422bb9fdb9745418cf0c9cea707270, type: 3}
@@ -173,12 +221,18 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 3409216d77d5f4c88a5d73005e883323, type: 3}
     - {fileID: -8670151273213183110, guid: 476f1712dcba54dce963fd1a34cc9b8c, type: 3}
     - {fileID: -8670151273213183110, guid: 47ff0c63d1e7345a189ac983efbb8ad9, type: 3}
+  - name: mug
+    frames:
+    - {fileID: -8670151273213183110, guid: 6737dc916ba3e41868fa520869b08c08, type: 3}
   - name: peace_flag
     frames:
     - {fileID: -8670151273213183110, guid: 075585b1439a84f0f97f8fefb09939dc, type: 3}
     - {fileID: -8670151273213183110, guid: 21cea3914a81f4990a47a2878e7d8549, type: 3}
     - {fileID: -8670151273213183110, guid: d8165660e14f346acaea31bffc391da4, type: 3}
     - {fileID: -8670151273213183110, guid: b34cf32255eeb409596e049d7d1c0f8a, type: 3}
+  - name: rack
+    frames:
+    - {fileID: -8670151273213183110, guid: 17b484000ee964ba4a361de4ffa25c90, type: 3}
   - name: rednoise
     frames:
     - {fileID: -8670151273213183110, guid: 4adbcffd1145748e99200645c3dc39aa, type: 3}
@@ -236,6 +290,9 @@ MonoBehaviour:
   - name: vitamin_orb
     frames:
     - {fileID: -8670151273213183110, guid: e368d870e611d43c592cc354da1f55b0, type: 3}
+  - name: window
+    frames:
+    - {fileID: -8670151273213183110, guid: 6e284abd49ca84f8dbf2c51892eac80f, type: 3}
   - name: zamri
     frames:
     - {fileID: -8670151273213183110, guid: 423731adb12e041c984f1d79e55dc4a3, type: 3}

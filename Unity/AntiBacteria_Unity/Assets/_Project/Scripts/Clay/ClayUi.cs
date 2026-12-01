@@ -159,10 +159,177 @@ namespace AntiBacteria.Clay
             return sp;
         }
 
+        // ------------------------------------------------------------------ the menu over the house
+
+        private const string StyleKey = "AB_ClayMenuStyle";
+        private static int menuStyle = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { menuStyle = -1; }
+
+        /// <summary>
+        /// How menu rows are drawn over the house (the main menu scene), where plain letters get lost in the picture:
+        /// 3 outlined letters on a soft dark band (the default: Giorgi's pick, 1 Dec 2026); 1 a clay plate behind every row,
+        /// gold under the selected one; 2 one board behind the list; 0 as in the pixel game (a pill on the selected row only).
+        /// In every style the screens after the first dim the room behind them.
+        /// AntiBacteria > Clay > Menu Style switches it, also while playing.
+        /// </summary>
+        public static int MenuStyle
+        {
+            get { if (menuStyle < 0) menuStyle = PlayerPrefs.GetInt(StyleKey, 3); return menuStyle; }
+            set { menuStyle = Mathf.Clamp(value, 0, 3); PlayerPrefs.SetInt(StyleKey, menuStyle); PlayerPrefs.Save(); }
+        }
+
+        private class Row
+        {
+            public AntiBacteria.UI.Menu.MenuButton button; public Image plate; public TextMeshProUGUI label; public Graphic[] highlight;
+            public float pop; public bool outlined;
+        }
+        private readonly Dictionary<int, Row> menuRows = new Dictionary<int, Row>();
+        private readonly List<AntiBacteria.UI.Menu.MenuButton> rowsNow = new List<AntiBacteria.UI.Menu.MenuButton>();
+        private Image scrim, board, boardRim, band;
+        private Transform menuRoot;
+        private int styleShown = -1;
+        private Sprite bandSprite;
+
+        private static readonly Color PlateOff = new Color(0.1f, 0.125f, 0.3f, 0.93f), PlateDim = new Color(0.1f, 0.125f, 0.3f, 0.5f), PlateOn = new Color(1f, 0.74f, 0.27f, 1f);
+        private static readonly Color InkOff = new Color(0.95f, 0.92f, 0.84f, 1f), InkDim = new Color(0.6f, 0.6f, 0.66f, 0.7f), InkOn = new Color(0.13f, 0.07f, 0.1f, 1f);
+
+        private Image MenuImage(Transform parent, string name, Sprite sprite, Color colour, float rounder)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = parent.gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            rt.SetAsFirstSibling();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            var img = go.AddComponent<Image>();
+            img.sprite = sprite; img.color = colour; img.raycastTarget = false;
+            if (rounder > 0f) { img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = rounder; }
+            seenImages.Add(img.GetInstanceID());
+            return img;
+        }
+
+        private void ClearMenuLook()
+        {
+            foreach (Row r in menuRows.Values)
+            {
+                if (r.plate != null) Destroy(r.plate.gameObject);
+                if (r.highlight != null) foreach (Graphic g in r.highlight) if (g != null) g.canvasRenderer.SetAlpha(1f);
+                if (r.outlined && r.label != null) r.label.outlineWidth = 0f;
+            }
+            menuRows.Clear();
+            if (board != null) Destroy(board.gameObject);
+            if (boardRim != null) Destroy(boardRim.gameObject);
+            if (band != null) Destroy(band.gameObject);
+            board = boardRim = band = null;
+            foreach (AntiBacteria.UI.Menu.MenuScreen ms in FindObjectsByType<AntiBacteria.UI.Menu.MenuScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None)) ms.RefreshAll();
+        }
+
+        private void MenuLook()
+        {
+            ClaySkin skin = ClaySkin.Instance;
+            if (skin == null || !skin.MenuMode) return;
+            var screen = FindFirstObjectByType<AntiBacteria.UI.Menu.MenuScreen>();          // only the screen on show is active
+            Canvas canvas = screen != null ? screen.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) return;
+            Transform root = canvas.rootCanvas.transform;
+            if (root != menuRoot) { menuRows.Clear(); board = boardRim = band = scrim = null; menuRoot = root; styleShown = -1; }
+            int style = MenuStyle;
+            if (style != styleShown) { ClearMenuLook(); styleShown = style; }
+            if (slab == null) slab = MakeSlab();
+            bool first = screen.gameObject.name == "Main";
+            float dt = Time.unscaledDeltaTime;
+
+            // every screen after the first dims the room, so its text reads
+            if (scrim == null)
+            {
+                scrim = MenuImage(root, "Clay scrim", null, new Color(0.01f, 0.014f, 0.045f, 0f), 0f);
+                scrim.rectTransform.anchorMin = Vector2.zero; scrim.rectTransform.anchorMax = Vector2.one;
+                scrim.rectTransform.offsetMin = scrim.rectTransform.offsetMax = Vector2.zero;
+            }
+            Color sc = scrim.color; sc.a = Mathf.MoveTowards(sc.a, first ? 0f : 0.64f, dt * 3f); scrim.color = sc;
+
+            rowsNow.Clear(); float widest = 0f;
+            foreach (AntiBacteria.UI.Menu.MenuItem item in screen.Items)
+                if (item is AntiBacteria.UI.Menu.MenuButton b && b.gameObject.activeInHierarchy && b.Hit != null) { rowsNow.Add(b); widest = Mathf.Max(widest, b.Hit.sizeDelta.x); }
+
+            foreach (AntiBacteria.UI.Menu.MenuButton b in rowsNow)
+            {
+                if (!menuRows.TryGetValue(b.GetInstanceID(), out Row r))
+                {
+                    Transform h = b.transform.Find("Highlight"), l = b.transform.Find("Label");
+                    r = new Row { button = b, label = l != null ? l.GetComponent<TextMeshProUGUI>() : null, highlight = h != null ? h.GetComponentsInChildren<Graphic>(true) : new Graphic[0] };
+                    menuRows[b.GetInstanceID()] = r;
+                }
+                bool on = b.Selected && b.Interactable;
+                r.pop = Mathf.MoveTowards(r.pop, on ? 1f : 0f, dt * 9f);
+                if (style == 1)
+                {
+                    if (r.plate == null)
+                    {
+                        r.plate = MenuImage(b.transform, "Clay plate", slab, PlateOff, 0.16f);
+                        r.plate.rectTransform.anchorMin = r.plate.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                        r.plate.rectTransform.anchoredPosition = new Vector2(0f, -7.5f);
+                    }
+                    r.plate.rectTransform.sizeDelta = new Vector2(Mathf.Max(84f, widest + 6f), 13.5f);
+                    r.plate.rectTransform.localScale = Vector3.one * (1f + 0.06f * r.pop);
+                    r.plate.color = Color.Lerp(b.Interactable ? PlateOff : PlateDim, PlateOn, r.pop);
+                    if (r.label != null) r.label.color = Color.Lerp(b.Interactable ? InkOff : InkDim, InkOn, r.pop);
+                    foreach (Graphic g in r.highlight) if (g != null) g.canvasRenderer.SetAlpha(0f);      // the plate itself turns gold
+                }
+                else if (style == 3 && r.label != null && !r.outlined)
+                {
+                    r.outlined = true;
+                    r.label.outlineColor = new Color32(6, 8, 24, 255);
+                    r.label.outlineWidth = 0.3f;
+                }
+            }
+
+            bool wantBoard = style == 2 && first && rowsNow.Count > 1;
+            if (wantBoard)
+            {
+                Vector3 lo = new Vector3(float.MaxValue, float.MaxValue), hi = new Vector3(float.MinValue, float.MinValue);
+                foreach (AntiBacteria.UI.Menu.MenuButton b in rowsNow)
+                {
+                    b.Hit.GetWorldCorners(corners);
+                    for (int k = 0; k < 4; k++) { Vector3 p = screen.transform.InverseTransformPoint(corners[k]); lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+                }
+                if (board == null)
+                {
+                    board = MenuImage(screen.transform, "Clay board", slab, new Color(0.04f, 0.055f, 0.14f, 0.95f), 0.14f);
+                    boardRim = MenuImage(screen.transform, "Clay board rim", slab, new Color(0.3f, 0.4f, 0.75f, 0.95f), 0.14f);
+                }
+                Vector2 mid = (lo + hi) * 0.5f, size = new Vector2(Mathf.Max(100f, widest + 26f), hi.y - lo.y + 14f);
+                board.rectTransform.anchoredPosition = boardRim.rectTransform.anchoredPosition = mid;
+                board.rectTransform.sizeDelta = size; boardRim.rectTransform.sizeDelta = size + new Vector2(2.5f, 2.5f);
+            }
+            if (board != null && board.gameObject.activeSelf != wantBoard) { board.gameObject.SetActive(wantBoard); boardRim.gameObject.SetActive(wantBoard); }
+
+            bool wantBand = style == 3;
+            if (wantBand && band == null)
+            {
+                if (bandSprite == null)
+                {
+                    const int n = 64; var px = new Color32[n];
+                    for (int x = 0; x < n; x++) { float e = 1f - Mathf.Abs(x + 0.5f - n * 0.5f) / (n * 0.5f); px[x] = new Color32(255, 255, 255, (byte)(255f * Mathf.SmoothStep(0f, 1f, e * 1.6f))); }
+                    var tex = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Clay menu band" };
+                    tex.SetPixels32(px); tex.Apply(false, true);
+                    bandSprite = Sprite.Create(tex, new Rect(0f, 0f, n, 1f), new Vector2(0.5f, 0.5f), 16f);
+                }
+                band = MenuImage(root, "Clay band", bandSprite, new Color(0.01f, 0.014f, 0.045f, 0f), 0f);
+                band.rectTransform.anchorMin = new Vector2(0.5f, 0f); band.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                band.rectTransform.sizeDelta = new Vector2(190f, 0f);
+                scrim.transform.SetAsFirstSibling();
+            }
+            if (band != null) { Color bc = band.color; bc.a = Mathf.MoveTowards(bc.a, wantBand && first ? 0.72f : 0f, dt * 3f); band.color = bc; }
+        }
+
         // ------------------------------------------------------------------ hearts
 
         private void LateUpdate()
         {
+            MenuLook();
             ClaySkin skin = ClaySkin.Instance;
             Camera cam = skin != null && skin.ViewActive && !skin.MenuMode ? skin.Cam : null;
             if (cam != heartCam)

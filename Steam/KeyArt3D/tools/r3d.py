@@ -3,7 +3,8 @@ import subprocess, base64, os, io, sys, re, tempfile
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEF = dict(YAW=0.0, PITCH=0.0, DIST=9.0, CAMY=0.3, FOC=2.4, TAX=0.0, TAY=0.0, TAZ=0.0, KEYWARM=0.35, KEYINT=1.15, RIM2=0.6, GDX=.8, GDY=.62, GDZ=.5, HX=1.14, HY=.02, HZ=.78, AFX=-1., AFY=-.58, AFZ=.55,
-           FLY=0., FLZ=0., FRY=0., FRZ=0., BOB=0., SQ=0., PH=0., PASS=0)
+           FLY=0., FLZ=0., FRY=0., FRZ=0., BOB=0., SQ=0., PH=0., PASS=0,
+           GUN=1., MUG=0., MUGX=0., MUGY=0., MUGZ=0., MUGT=0., BLINK=0., LKX=.28, LKY=.08)
 HTML = '''<!DOCTYPE html><html><body><canvas id="c"></canvas><script id="fs" type="x">%s</script><script>
 const c=document.getElementById('c');c.width=%d;c.height=%d;
 const gl=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:false});

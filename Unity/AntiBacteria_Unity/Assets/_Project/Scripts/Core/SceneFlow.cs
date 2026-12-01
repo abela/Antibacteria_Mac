@@ -54,7 +54,20 @@ namespace AntiBacteria.Core
 #endif
         }
 
+        /// <summary>
+        /// Set by the clay look: when a game is started from the main menu, the hero leaves his house first.
+        /// It is handed the real load, runs it when the exit is over, and returns true; false = load at once.
+        /// </summary>
+        public static System.Func<System.Action, bool> MenuExit;
+
         private static void Load(string scene)
+        {
+            if (scene == GameplayScene && MenuExit != null && !IntroFlow.Handoff
+                && SceneManager.GetActiveScene().name == MainMenuScene && MenuExit(() => LoadNow(scene))) return;
+            LoadNow(scene);
+        }
+
+        private static void LoadNow(string scene)
         {
             Progress.SaveIfDirty(); // vitamins picked up this level
             PauseController.Resume();
