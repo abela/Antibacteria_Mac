@@ -55,7 +55,7 @@ namespace AntiBacteria.Clay
         }
 
         /// <summary>The sprite's pixels, also when its texture is not readable (drawn to a temporary target and read back).</summary>
-        private static Color32[] Read(Sprite s, out int w, out int h)
+        internal static Color32[] Read(Sprite s, out int w, out int h)
         {
             Rect r = s.textureRect;
             w = Mathf.Max(1, Mathf.RoundToInt(r.width)); h = Mathf.Max(1, Mathf.RoundToInt(r.height));
@@ -84,6 +84,87 @@ namespace AntiBacteria.Clay
             Color32[] res = copy.GetPixels32();
             Object.Destroy(copy);
             return res;
+        }
+    }
+
+    /// <summary>
+    /// The same idea for the screens: a pixel icon redrawn as shaded clay beads, eight times finer, so HUD icons,
+    /// digits, button prompts and the cursor match the clay world. Palette icons take the palette's colours.
+    /// </summary>
+    public static class ClayBeads
+    {
+        private static readonly Dictionary<long, Sprite> cache = new Dictionary<long, Sprite>();
+        public static int Version { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { cache.Clear(); Version = 0; }
+
+        /// <summary>Palette icons are drawn in the palette's colours: a new palette means new icons.</summary>
+        public static void PaletteChanged() { cache.Clear(); Version++; }
+
+        public static Sprite For(Sprite s, bool palette)
+        {
+            long key = ((long)s.GetInstanceID() << 1) | (palette ? 1L : 0L);
+            if (cache.TryGetValue(key, out Sprite b) && b != null) return b;
+            b = Build(s, palette);
+            cache[key] = b;
+            return b;
+        }
+
+        private static Sprite Build(Sprite s, bool palette)
+        {
+            Color32[] px = ClayToken.Read(s, out int w, out int h);
+            int K = w > 160 || h > 40 ? 5 : 8;                                // texels per source pixel: fewer for wide titles
+            Color fg = new Color(0.93f, 0.9f, 0.82f), ac = new Color(0.95f, 0.62f, 0.15f), bg = new Color(0.05f, 0.07f, 0.16f);
+            AntiBacteria.Rendering.Palette pal = AntiBacteria.Rendering.PaletteManager.Current;
+            if (pal != null)
+            {
+                fg = pal.Get(AntiBacteria.Rendering.PaletteRole.Foreground);
+                ac = pal.Get(AntiBacteria.Rendering.PaletteRole.Accent);
+                bg = pal.Get(AntiBacteria.Rendering.PaletteRole.Background);
+            }
+            int W = w * K, H = h * K;
+            var o = new Color32[W * H];
+            var zb = new float[W * H];
+            float r = 0.6f * K;
+            Vector3 L = new Vector3(-0.45f, 0.62f, 0.64f).normalized;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    Color32 c = px[y * w + x];
+                    if (c.a <= 127) continue;
+                    Color col;
+                    if (palette)
+                    {
+                        bool red = c.r > 140 && c.g < 110 && c.b < 110;
+                        bool dark = !red && c.r + c.g + c.b < 200;
+                        col = red ? ac : dark ? bg : fg;
+                    }
+                    else col = new Color(c.r / 255f, c.g / 255f, c.b / 255f);
+                    float cx = (x + 0.5f) * K, cy = (y + 0.5f) * K;
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - r)), x1 = Mathf.Min(W - 1, Mathf.CeilToInt(cx + r));
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - r)), y1 = Mathf.Min(H - 1, Mathf.CeilToInt(cy + r));
+                    for (int ty = y0; ty <= y1; ty++)
+                        for (int tx = x0; tx <= x1; tx++)
+                        {
+                            float dx = (tx + 0.5f - cx) / r, dy = (ty + 0.5f - cy) / r, d2 = dx * dx + dy * dy;
+                            if (d2 >= 1f) continue;
+                            float nz = Mathf.Sqrt(1f - d2);
+                            int i = ty * W + tx;
+                            if (nz <= zb[i]) continue;                      // a higher bead is already here
+                            zb[i] = nz;
+                            float lum = 0.55f + 0.6f * Mathf.Max(0f, dx * L.x + dy * L.y + nz * L.z);
+                            float spec = Mathf.Pow(Mathf.Max(0f, dx * -0.3f + dy * 0.42f + nz * 0.86f), 24f) * 0.3f;
+                            float a = Mathf.Clamp01((1f - Mathf.Sqrt(d2)) * r);
+                            o[i] = new Color(Mathf.Clamp01(col.r * lum + spec), Mathf.Clamp01(col.g * lum + spec), Mathf.Clamp01(col.b * lum + spec), a);
+                        }
+                }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = s.name + " beads" };
+            tex.SetPixels32(o);
+            tex.Apply(false, true);
+            Sprite b = Sprite.Create(tex, new Rect(0f, 0f, W, H), new Vector2(s.pivot.x / w, s.pivot.y / h), s.pixelsPerUnit * K, 0, SpriteMeshType.FullRect);
+            b.name = s.name;
+            return b;
         }
     }
 }

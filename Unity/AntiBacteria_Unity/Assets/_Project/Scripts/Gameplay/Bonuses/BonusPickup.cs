@@ -132,6 +132,8 @@ namespace AntiBacteria.Gameplay.Bonuses
             float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
             float m = s.arrowMarginPixels / Legacy.PixelsPerUnit;
             Vector2 c = cam.transform.position;
+            // the clay camera shows a smaller part of the field than the pixel camera: point from its edge
+            if (AntiBacteria.Clay.ClayMode.ViewActive) AntiBacteria.Clay.ClaySkin.Instance.GameView(ref c, ref halfW, ref halfH);
             Vector2 d = (Vector2)transform.position - c;
             bool onScreen = Mathf.Abs(d.x) < halfW - 0.2f && Mathf.Abs(d.y) < halfH - 0.2f;
             if (onScreen) { arrow.enabled = false; return; }

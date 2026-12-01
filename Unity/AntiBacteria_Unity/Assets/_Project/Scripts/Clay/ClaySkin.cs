@@ -100,10 +100,10 @@ namespace AntiBacteria.Clay
             { "snake_segment",  new ClayRole { clip = "snake_segment", fit = 1.8f, fps = 6f, colour = new Color(0.2f, 0.65f, 0.6f), death = 1, facing = ClayFacing.Travel } },
             { "ana_head",       new ClayRole { clip = "ana_head",  fit = 1.9f,  fps = 6f,  colour = new Color(0.55f, 0.25f, 0.6f),  death = 1, facing = ClayFacing.Travel } },
             { "ana_segment",    new ClayRole { clip = "ana_segment", fit = 1.9f, fps = 6f, colour = new Color(0.55f, 0.25f, 0.6f),  death = 1, facing = ClayFacing.Travel } },
-            { "boss_bigboss",   new ClayRole { clip = "bigboss",   fit = 2.5f,  fps = 5f,  colour = new Color(0.55f, 0.75f, 0.3f),  tall = 0.66f, lean = 18f, death = 0 } },
-            { "boss_bigrednoise", new ClayRole { clip = "bigrednoise", fit = 2.5f, fps = 6f, colour = new Color(0.58f, 0.24f, 0.74f), tall = 0.66f, lean = 18f, death = 1 } },
-            { "boss_inferno",   new ClayRole { clip = "inferno",   fit = 2.6f,  fps = 8f,  colour = new Color(0.95f, 0.4f, 0.1f),   tall = 0.66f, lean = 18f, death = 0, facing = ClayFacing.Spin } },
-            { "boss_frunctus",  new ClayRole { clip = "frunctus",  fit = 2.3f,  fps = 6f,  colour = new Color(0.35f, 0.3f, 0.45f),  tall = 0.66f, lean = 18f, death = 1 } },
+            { "boss_bigboss",   new ClayRole { clip = "bigboss",   fit = 2.5f,  fps = 5f,  colour = new Color(0.55f, 0.75f, 0.3f),  tall = 0.8f, lean = 6f, death = 0 } },
+            { "boss_bigrednoise", new ClayRole { clip = "bigrednoise", fit = 2.5f, fps = 6f, colour = new Color(0.58f, 0.24f, 0.74f), tall = 0.8f, lean = 6f, death = 1 } },
+            { "boss_inferno",   new ClayRole { clip = "inferno",   fit = 2.6f,  fps = 8f,  colour = new Color(0.95f, 0.4f, 0.1f),   tall = 0.8f, lean = 6f, death = 0, facing = ClayFacing.Spin } },
+            { "boss_frunctus",  new ClayRole { clip = "frunctus",  fit = 2.3f,  fps = 6f,  colour = new Color(0.35f, 0.3f, 0.45f),  tall = 0.8f, lean = 6f, death = 1 } },
             { "vitamin",        new ClayRole { clip = "vitamin",   fit = 2.0f,  fps = 6f,  colour = new Color(0.9f, 0.2f, 0.15f),   facing = ClayFacing.Spin, hover = 0.25f } },
             { "vitamin_orb",    new ClayRole { clip = "vitamin_orb", fit = 2.0f, fps = 6f, colour = new Color(0.9f, 0.2f, 0.15f),   facing = ClayFacing.Spin, hover = 0.25f } },
             { "rows_buddy",     new ClayRole { clip = "buddy",     fit = 1.6f,  fps = 8f,  colour = new Color(0.4f, 0.85f, 0.75f),  facing = ClayFacing.Travel, hover = 0.5f } },
@@ -161,7 +161,26 @@ namespace AntiBacteria.Clay
         /// <summary>The hero stands right under the lamp: a slightly darker clay keeps his cream colour from burning out to white.</summary>
         private static readonly Color HeroTint = new Color(0.8f, 0.78f, 0.76f);
         private Vector2 camGame; private bool camInit; private Vector3 kick;
-        private float menuClock;
+        private float menuClock, hitClock, winClock;
+        private Vector2 viewCenter, viewHalf;
+        private AntiBacteria.Gameplay.Level.CampaignLevelRunner runner;
+        private bool wonSeen;
+        private Mesh[] heroHit, heroWin;
+
+        /// <summary>The part of the game's field the clay camera shows (the pixel camera's own view is larger): edge arrows use it.</summary>
+        public void GameView(ref Vector2 center, ref float halfW, ref float halfH)
+        {
+            if (!ViewActive) return;
+            center = viewCenter; halfW = viewHalf.x; halfH = viewHalf.y;
+        }
+
+        /// <summary>A room or level is cleared: a roll of clay wipes the floor and the hero cheers.</summary>
+        private void OnCleared()
+        {
+            if (fx == null || menuMode) return;
+            fx.Wipe();
+            winClock = 2.4f;
+        }
         private Mesh[] heroIdle, heroRun, heroShoot, heroRunGun;
 
         public bool ViewActive => world != null && clayCam != null;
@@ -203,6 +222,7 @@ namespace AntiBacteria.Clay
         {
             Enemy.Killed += OnKilled;
             PlayerController.Fired += OnFired;
+            AntiBacteria.Gameplay.Roguelike.RoguelikeRoom.RoomCleared += OnCleared;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
@@ -210,6 +230,7 @@ namespace AntiBacteria.Clay
         {
             Enemy.Killed -= OnKilled;
             PlayerController.Fired -= OnFired;
+            AntiBacteria.Gameplay.Roguelike.RoguelikeRoom.RoomCleared -= OnCleared;
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
@@ -302,6 +323,9 @@ namespace AntiBacteria.Clay
             bulletMesh = ClayShapes.Blob("Enemy shot", 0.5f, Vector3.one, new Color(1f, 0.1f, 0.012f), 1f, 0f);
             orbMesh = ClayShapes.Blob("Orb", 0.5f, new Vector3(1f, 0.85f, 1f), new Color(0.95f, 0.5f, 0.04f), 0.05f, 0.75f);
             heroIdle = lib.Get("hero_idle"); heroRun = lib.Get("hero_run"); heroShoot = lib.Get("hero_shoot"); heroRunGun = lib.Get("hero_rungun");
+            heroHit = lib.Get("hero_hit"); heroWin = lib.Get("hero_win");
+            hitClock = winClock = 0f; wonSeen = false;
+            runner = menuMode ? null : FindFirstObjectByType<AntiBacteria.Gameplay.Level.CampaignLevelRunner>();
             lastLives = -1; heroSeen = false;
             camInit = false; kick = Vector3.zero;
             if (menuMode) BuildMenuCast();
@@ -400,6 +424,12 @@ namespace AntiBacteria.Clay
             float dt = Time.deltaTime;
             leanRot = Quaternion.Euler(Mathf.Max(0f, 55f - tilt) * lean, 0f, 0f);
             UpdateCamera(dt);
+            hitClock -= dt; winClock -= dt;
+            if (runner != null && !wonSeen && runner.Current == AntiBacteria.Gameplay.Level.CampaignLevelRunner.Phase.Won && !runner.IsEndless)
+            {
+                wonSeen = true;
+                OnCleared();
+            }
             if (menuMode)
             {
                 StepMenu(Time.unscaledDeltaTime);
@@ -451,6 +481,7 @@ namespace AntiBacteria.Clay
             c.x = bounds.width + 2f * margin <= 2f * halfW ? bounds.center.x : Mathf.Clamp(c.x, bounds.xMin - margin + halfW, bounds.xMax + margin - halfW);
             c.y = bounds.height + 2f * margin <= 2f * halfD ? bounds.center.y : Mathf.Clamp(c.y, bounds.yMin - margin + halfD, bounds.yMax + margin - halfD);
 
+            viewCenter = c; viewHalf = new Vector2(halfW, halfD);
             Quaternion rot = Quaternion.Euler(90f - tilt, 0f, 0f);
             Vector3 focus = ClaySpace.ToClay(c) + new Vector3(0f, 0f, -0.35f);
             clayCam.orthographicSize = halfH * ClaySpace.S;
@@ -695,9 +726,12 @@ namespace AntiBacteria.Clay
             float yaw = Mathf.Atan2(aim.x, aim.y) * Mathf.Rad2Deg;
             Vector2 v = t.body != null ? t.body.linearVelocity : Vector2.zero;
             bool moving = v.sqrMagnitude > 0.6f, fire = pc.IsShooting;
-            if (moving) t.puppet.Play(fire && heroRunGun != null ? heroRunGun : heroRun);
+            if (hitClock > 0f && heroHit != null) t.puppet.Play(heroHit, 8f);
+            else if (winClock > 0f && heroWin != null) t.puppet.Play(heroWin, 5f);
+            else if (moving) t.puppet.Play(fire && heroRunGun != null ? heroRunGun : heroRun);
             else if (fire && heroShoot != null) t.puppet.Play(heroShoot, 14f);
             else t.puppet.Play(heroIdle, 2f);
+            if (winClock > 0f && heroWin != null && !fire && hitClock <= 0f) yaw = 180f;       // turns to face you
             t.go.transform.SetPositionAndRotation(p, leanRot * Quaternion.Euler(0f, yaw, 0f));
             if (!heroSeen) lastStep = p;
             heroPos = p; heroSeen = true;
@@ -713,6 +747,7 @@ namespace AntiBacteria.Clay
             if (lastLives >= 0 && lives < lastLives)
             {
                 t.puppet.Hit(1.5f);
+                hitClock = 0.4f;
                 fx.Hurt = 1f; fx.Shake += 0.5f;
                 if (lives <= 0) fx.HeroBurst(p);
             }

@@ -72,7 +72,10 @@ namespace AntiBacteria.Dev
                     if (d < best) { best = d; target = e.transform.position; }
                 }
             }
-            Vector2 screen = cam.WorldToScreenPoint(Vector2.Lerp(target, from, -Lead));
+            Vector2 aimPoint = Vector2.Lerp(target, from, -Lead);
+            Vector2 screen = AntiBacteria.Clay.ClayMode.ViewActive
+                ? AntiBacteria.Clay.ClaySkin.Instance.GameToScreen(aimPoint, AntiBacteria.Clay.ClaySkin.Instance.aimHeight)
+                : (Vector2)cam.WorldToScreenPoint(aimPoint);
             GameInput.EditorMouseOverride = screen;
             PixelCursor.EditorTestPosition = screen;
             GameInput.EditorMoveOverride = AutoMove ? Dodge(from) : (Vector2?)null;

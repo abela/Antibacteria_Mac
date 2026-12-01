@@ -29,14 +29,18 @@ namespace AntiBacteria.Clay
         {
             lib = ClayLibrary.Load();
             block = new MaterialPropertyBlock();
+            AntiBacteria.Rendering.PaletteManager.Changed += OnPalette;
             Refresh();
         }
+
+        private void OnPalette(AntiBacteria.Rendering.Palette p) => ClayBeads.PaletteChanged();
 
         private void OnDestroy()
         {
             // the skin asset was changed in memory only for this session: put the pixel font back
             foreach (AntiBacteria.UI.Menu.UISkin s in patched) if (s != null && lib != null && lib.uiFontSource != null) s.font = lib.uiFontSource;
             patched.Clear();
+            AntiBacteria.Rendering.PaletteManager.Changed -= OnPalette;
         }
 
         private void Update()
@@ -49,6 +53,7 @@ namespace AntiBacteria.Clay
 
         private void Refresh()
         {
+            Images();
             if (lib == null || lib.uiFont == null || lib.uiFontSource == null) return;
             foreach (AntiBacteria.UI.Menu.UISkin s in Resources.FindObjectsOfTypeAll<AntiBacteria.UI.Menu.UISkin>())
                 if (s.font == lib.uiFontSource) { s.font = lib.uiFont; patched.Add(s); }          // text made from now on
@@ -85,6 +90,73 @@ namespace AntiBacteria.Clay
             float w = (hi.x - lo.x) / scale * 1.45f;
             rt.sizeDelta = new Vector2(w, w * lib.logo.height / lib.logo.width);
             rt.position = (lo + hi) * 0.5f;
+        }
+
+        // ------------------------------------------------------------------ panels and icons
+
+        private readonly HashSet<int> seenImages = new HashSet<int>();
+        private Sprite slab;
+
+        /// <summary>
+        /// Flat pixel panels (boxes, pills, bars: an Image filled with one pixel) become rounded clay slabs, and
+        /// pixel icons (palette sprites, the cursor) become clay bead icons. Layout, sizes and tints stay.
+        /// </summary>
+        private void Images()
+        {
+            foreach (Image img in FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                int id = img.GetInstanceID();
+                if (seenImages.Contains(id)) continue;
+                Sprite s = img.sprite;
+                if (s != null && s.name.StartsWith("hud_heart")) { seenImages.Add(id); continue; }       // drawn as 3D clay hearts
+                if (img.gameObject.name == "ClayLogo") { seenImages.Add(id); continue; }
+                bool fill = s == null || (s.rect.width <= 1.01f && s.rect.height <= 1.01f);
+                if (fill)
+                {
+                    Rect r = img.rectTransform.rect;
+                    if (r.width <= 0f || r.height <= 0f) continue;                                       // not laid out yet: look again later
+                    seenImages.Add(id);
+                    if (img.type != Image.Type.Simple || (r.width >= 300f && r.height >= 160f)) continue;  // meters keep their fill; screen-wide fades stay square
+                    if (slab == null) slab = MakeSlab();
+                    img.sprite = slab;
+                    img.type = Image.Type.Sliced;
+                    continue;
+                }
+                bool palette = img.material != null && img.material.shader != null && img.material.shader.name.StartsWith("AntiBacteria/Palette");
+                bool cursor = img.GetComponentInParent<AntiBacteria.UI.Menu.PixelCursor>() != null;
+                bool pixelArt = s.texture != null && s.texture.filterMode == FilterMode.Point;        // white shapes tinted by the palette: arrows, dots, titles
+                seenImages.Add(id);
+                if (palette || cursor || pixelArt) ClayUiIcon.Attach(img, palette);
+            }
+        }
+
+        /// <summary>A white rounded slab with a soft pressed edge, nine-sliced; the Image's own colour tints it.</summary>
+        private static Sprite MakeSlab()
+        {
+            const int n = 48; const float rad = 15f;
+            var px = new Color32[n * n];
+            Vector2 light = new Vector2(-0.6f, 0.8f);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f - n * 0.5f, y + 0.5f - n * 0.5f);
+                    var q = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y)) - new Vector2(n * 0.5f - rad, n * 0.5f - rad);
+                    float outside = new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - rad;
+                    float d = -outside;                                                                  // distance inside the edge
+                    float a = Mathf.Clamp01(d + 0.5f);
+                    float rim = 1f - Mathf.SmoothStep(0f, 8f, d);
+                    var inner = new Vector2(Mathf.Clamp(p.x, -(n * 0.5f - rad), n * 0.5f - rad), Mathf.Clamp(p.y, -(n * 0.5f - rad), n * 0.5f - rad));
+                    Vector2 nrm = (p - inner).sqrMagnitude > 0.001f ? (p - inner).normalized : Vector2.zero;
+                    float lum = 0.9f + rim * (0.16f * Mathf.Max(0f, Vector2.Dot(nrm, light)) - 0.2f * Mathf.Max(0f, -Vector2.Dot(nrm, light)) - 0.04f);
+                    byte v = (byte)Mathf.Clamp(Mathf.RoundToInt(lum * 255f), 0, 255);
+                    px[y * n + x] = new Color32(v, v, v, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Clay slab" };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            Sprite sp = Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), 640f, 0, SpriteMeshType.FullRect, new Vector4(20f, 20f, 20f, 20f));
+            sp.name = "clay_slab";
+            return sp;
         }
 
         // ------------------------------------------------------------------ hearts
@@ -156,6 +228,45 @@ namespace AntiBacteria.Clay
                 mr.sharedMaterial = lib.glow; mr.shadowCastingMode = ShadowCastingMode.Off;
                 hearts.Add(new Heart { img = img, t = go.transform, mr = mr, full = !img.sprite.name.Contains("empty") });
             }
+        }
+    }
+
+    /// <summary>
+    /// A pixel icon on a UI Image shown as clay beads. Follows sprite swaps made by the menu and HUD code
+    /// (animations, digits, state icons); the original sprite stays the source of truth.
+    /// </summary>
+    [RequireComponent(typeof(Image))]
+    public class ClayUiIcon : MonoBehaviour
+    {
+        private Image img;
+        private Material original;
+        private bool palette;
+        private Sprite source, shown;
+        private int version = -1;
+
+        public static void Attach(Image img, bool palette)
+        {
+            if (img == null || img.GetComponent<ClayUiIcon>() != null) return;
+            var c = img.gameObject.AddComponent<ClayUiIcon>();
+            c.img = img; c.palette = palette; c.original = img.material;
+            c.Sync();
+        }
+
+        private void LateUpdate() => Sync();
+
+        private void Sync()
+        {
+            if (img == null) return;
+            Sprite s = img.sprite;
+            if (s == shown && shown != null && version == ClayBeads.Version) return;
+            if (s != shown) source = s;                                              // the game put a new sprite in
+            if (source == null) { shown = null; return; }
+            float w = source.rect.width, h = source.rect.height;
+            if (w > 320f || h > 64f || (w <= 1.01f && h <= 1.01f)) { shown = null; return; }         // big pictures and plain fills stay as they are
+            shown = ClayBeads.For(source, palette);
+            version = ClayBeads.Version;
+            img.sprite = shown;
+            if (palette) img.material = null;                                        // the beads already carry the palette's colours
         }
     }
 }
