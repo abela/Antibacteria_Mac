@@ -45,6 +45,9 @@
 # (scoped to Unity/ so the legacy Mac/ files stay as they are)
 # ---------------------------------------------------------------------------
 # Images
+Unity/**/*.claymesh   filter=lfs diff=lfs merge=lfs -text
+# Clay font assets hold 2048 px atlases (8 MB of text each): keep them in LFS, not as Unity YAML text
+Unity/**/Clay/Fonts/*.asset filter=lfs diff=lfs merge=lfs -text
 Unity/**/*.png        filter=lfs diff=lfs merge=lfs -text
 Unity/**/*.jpg        filter=lfs diff=lfs merge=lfs -text
 Unity/**/*.jpeg       filter=lfs diff=lfs merge=lfs -text

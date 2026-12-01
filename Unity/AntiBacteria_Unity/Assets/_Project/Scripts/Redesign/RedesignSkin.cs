@@ -56,6 +56,7 @@ namespace AntiBacteria.Redesign
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
         {
+            if (AntiBacteria.Clay.ClayMode.IsClayScene || AntiBacteria.Clay.ClayMode.WholeGame) return;   // clay brings its own look
             var a = Resources.Load<RedesignArt>(ArtResource);
             if (a == null) { Debug.LogWarning("[Look] Resources/" + ArtResource + " missing: the game runs with the flat palette look."); return; }
             Create(a);

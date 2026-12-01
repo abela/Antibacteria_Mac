@@ -152,7 +152,9 @@ namespace AntiBacteria.UI.Menus
                 }
                 // The text row starts 28 px above the centre, so the letters clear the frame and its corner brackets.
                 Vector3 world = b.transform.position + new Vector3(0f, 28f / Legacy.PixelsPerUnit, 0f);
-                Vector2 screen = cam.WorldToScreenPoint(world);
+                Vector2 screen = AntiBacteria.Clay.ClayMode.ViewActive
+                    ? AntiBacteria.Clay.ClaySkin.Instance.GameToScreen(b.transform.position, 2.4f)
+                    : (Vector2)cam.WorldToScreenPoint(world);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 local);
                 Rect r = root.rect;
                 var rt = (RectTransform)label.transform;

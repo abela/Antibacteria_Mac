@@ -67,7 +67,7 @@ namespace AntiBacteria.UI.Menu
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
-            if (instance != null || Application.isBatchMode) return;
+            if (instance != null || Application.isBatchMode || AntiBacteria.Clay.ClayMode.IsClayScene) return;
             var go = new GameObject("PixelCursor");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<PixelCursor>();

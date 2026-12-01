@@ -157,7 +157,10 @@ namespace AntiBacteria.Gameplay.Player
             }
             else if (cam != null)
             {
-                Vector2 mouse = cam.ScreenToWorldPoint(GameInput.MouseScreenPosition);
+                // under the tilted clay camera the pixel camera can't say where the mouse points
+                Vector2 mouse = AntiBacteria.Clay.ClayMode.ViewActive
+                    ? AntiBacteria.Clay.ClaySkin.Instance.ScreenToGame(GameInput.MouseScreenPosition)
+                    : (Vector2)cam.ScreenToWorldPoint(GameInput.MouseScreenPosition);
                 Vector2 d = mouse - (Vector2)transform.position;
                 if (d.sqrMagnitude > 0.0001f) AimDirection = d.normalized;
             }

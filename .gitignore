@@ -34,3 +34,14 @@ __pycache__/
 
 # Unity player builds (Steam Build window): large, rebuilt any time
 /Builds/
+
+# Scratch folders used while working with Claude (captures, packs, files waiting to be deleted by hand)
+/_to_delete/
+/Claude outputs/
+
+# Clay edition: play-test captures from Unity (large, retaken from the game any time; kept locally only)
+/Docs/ArtDirection/Clay/clay_unity_*.png
+/Docs/ArtDirection/Clay/clay_game_*.png
+
+# Artist brief for the 3D key art (not used: the key art is made in code)
+/Steam/KeyArt3D/brief/
