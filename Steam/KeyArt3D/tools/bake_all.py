@@ -38,20 +38,20 @@ for k in range(4):
     lg, s = legs(k)
     HERO['hero_run_%d' % k] = dict(lg, **dict(RELAX, HZ=.5 + .18 * s))
     HERO['hero_rungun_%d' % k] = dict(lg, **AIM)
-# ---- the couch scene (main menu): he sits with a mug and no blaster. His idle is smooth, not stop-motion: ClayHouse moves
-# the mug arm of these meshes itself (ClayArm), so every sitting frame has the SAME arm pose, held clear of the belly, and
-# only the eyes differ (open, half shut, shut, looking at the empty cushion). On Play he hops down with the blaster.
-SIT = dict(FLY=.33, FLZ=.54, FRY=.29, FRZ=.38, GUN=0., HX=1.12, HY=-.62, HZ=.3)
+# ---- the couch scene (main menu): he sits with a mug and no blaster, at ease: mouth shut in a small smirk, brows at rest,
+# lids a little low, looking toward the camera. His idle is smooth, not stop-motion: ClayHouse moves the mug arm of these
+# meshes itself (ClayArm), so every sitting frame has the SAME arm pose, held clear of the belly, and only the eyelids differ
+# (at rest, half shut, shut: a blink). On Play he hops down with the blaster; his brows set, his mouth stays shut.
+CALM = dict(MOUTH=0., BROW=.75, LKX=-.2, LKY=-.04)
+SIT = dict(CALM, FLY=.33, FLZ=.54, FRY=.29, FRZ=.38, GUN=0., HX=1.12, HY=-.62, HZ=.3)
 CUP = dict(MUG=1., AFX=-.8, AFY=-.42, AFZ=.98, MUGX=-.59, MUGY=-.32, MUGZ=1.21)     # ClayArm in ClayHouse.cs uses the same numbers
-HERO['hero_sit_0'] = dict(SIT, **CUP)
-HERO['hero_lid_0'] = dict(SIT, **CUP, BLINK=.5)
+HERO['hero_sit_0'] = dict(SIT, **CUP, BLINK=.08)
+HERO['hero_lid_0'] = dict(SIT, **CUP, BLINK=.52)
 HERO['hero_blink_0'] = dict(SIT, **CUP, BLINK=1.)
-HERO['hero_glance_0'] = dict(SIT, **CUP, LKX=.5, LKY=-.2)
-HERO['hero_glance_1'] = dict(SIT, **CUP, LKX=.5, LKY=-.2, BLINK=.42)
-HERO['hero_up_0'] = dict(SIT, HX=1.06, HY=-.6, HZ=.5, AFX=-1.06, AFY=-.6, AFZ=.5, LKX=0., LKY=.05, BOB=.04, SQ=.05)
-HERO['hero_up_1'] = dict(G, **RELAX, AFX=-1., AFY=-.5, AFZ=.45, LKX=0., LKY=.05, BOB=-.2, SQ=-.12)
-HERO['hero_ready_0'] = dict(G, HX=1., HY=.25, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, BOB=.05, SQ=.06)
-HERO['hero_ready_1'] = dict(G, HX=1., HY=.2, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05)
+HERO['hero_up_0'] = dict(SIT, HX=1.06, HY=-.6, HZ=.5, AFX=-1.06, AFY=-.6, AFZ=.5, LKX=0., LKY=.05, BOB=.04, SQ=.05, BLINK=.08, BROW=.5)
+HERO['hero_up_1'] = dict(G, **RELAX, AFX=-1., AFY=-.5, AFZ=.45, LKX=0., LKY=.05, BOB=-.2, SQ=-.12, MOUTH=0., BROW=.3)
+HERO['hero_ready_0'] = dict(G, HX=1., HY=.25, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, BOB=.05, SQ=.06, MOUTH=0.)
+HERO['hero_ready_1'] = dict(G, HX=1., HY=.2, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, MOUTH=0.)
 def top(n): return 2.15 if ('win' in n or 'ready' in n) else 1.5 if 'hit' in n else 1.15
 JOBS = [(n, 'hero', ((-1.55, -1.45, -1.1), (1.6, top(n), 2.3)), .09, .04, 1.32, dict(kw, KEYWARM=1.)) for n, kw in HERO.items()]
 for k in range(4):

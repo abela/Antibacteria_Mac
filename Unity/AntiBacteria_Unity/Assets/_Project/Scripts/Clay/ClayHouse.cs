@@ -11,8 +11,9 @@ namespace AntiBacteria.Clay
     /// the cushion of the friend they took beside him. Every time a game is started from the menu he puts the mug
     /// down, hops off the couch with a blaster and runs out of the front door; the screen fades and the level loads.
     /// Walls, floor and rug are shaped here in code; the furniture and his poses are baked models
-    /// (Steam/KeyArt3D/tools/house.py and bake_all.py). The back wall is at +Z. While he sits he moves smoothly
-    /// (breathing, the mug, a turn of the head: ClayArm and the puppet's own transform); his exit is stop-motion like the game.
+    /// (Steam/KeyArt3D/tools/house.py and bake_all.py). The back wall is at +Z. While he sits he is at ease and moves
+    /// smoothly and little (breathing, a blink, now and then the mug: ClayArm and the puppet's own transform); his exit
+    /// is stop-motion like the game.
     /// </summary>
     public class ClayHouse : MonoBehaviour
     {
@@ -23,7 +24,11 @@ namespace AntiBacteria.Clay
         private const float DoorX = -6.1f, DoorHalf = 1.83f, DoorTop = 5f, DoorScale = 2f;
         private const float HeroScale = 1.5f, WarmLight = 24f;
         private static readonly Vector3 CouchAt = new Vector3(6.4f, 0f, 2.95f);
-        private static readonly Vector3 Seat = new Vector3(5.2f, 0.67f, 2.45f);        // the puppet's own origin is at its feet
+        private static readonly Vector3 Seat = new Vector3(5.2f, 0.67f, SeatZ);        // the puppet's own origin is at its feet
+        // at rest (Giorgi, 2 Dec 2026: "he has no chill"): he leans back into the cushions and does very little
+        private const float SeatZ = 2.3f, Lean = 9f;           // degrees he leans back
+        private const float SipEvery = 32f, SipAt = 14f;       // seconds: one sip of the mug per loop
+        private const float MugRest = -0.35f;                  // where he holds the mug between sips: lower than baked, clear of his smile
         private static readonly Vector3 Stand = new Vector3(5.3f, 0f, -0.35f);
         private static readonly Color HeroTint = new Color(0.8f, 0.78f, 0.76f);
 
@@ -36,9 +41,9 @@ namespace AntiBacteria.Clay
         private GameObject daylight;
         private Light warm, cool, outside;
         private Mesh[] up0, up1, ready0, ready1, run;
-        private ClayArm armOpen, armLid, armShut, armLook, armSigh;       // the sitting meshes, by what his eyes do
-        private float clock, leave = -1f, yaw = 180f;
-        private bool landed, fading, gone;
+        private ClayArm armOpen, armLid, armShut;                         // the sitting meshes, by his eyelids: at rest, half shut, shut
+        private float clock, leave = -1f, yaw = 180f, leanFrom;
+        private bool landed, fading, gone, sits;
         private System.Action onGone;
         private readonly List<CanvasGroup> screens = new List<CanvasGroup>();
         private Vector3[] path; private float pathLength;
@@ -293,7 +298,6 @@ namespace AntiBacteria.Clay
             Mesh[] idle = lib.Get("hero_idle");
             armOpen = Arm("hero_sit") ?? (idle != null ? new ClayArm(idle[0], false) : null);     // no sitting models: he stands, still
             armLid = Arm("hero_lid") ?? armOpen; armShut = Arm("hero_blink") ?? armOpen;
-            armLook = Arm("hero_glance") ?? armOpen; armSigh = Arm("hero_glance", 1) ?? armLook;
             up0 = One("hero_up") ?? idle; up1 = One("hero_up", 1) ?? idle;
             ready0 = One("hero_ready") ?? idle; ready1 = One("hero_ready", 1) ?? idle;
             run = lib.Get("hero_run") ?? idle;
@@ -302,8 +306,9 @@ namespace AntiBacteria.Clay
             hero.Scale = HeroScale;
             hero.SetTint(HeroTint);
             hero.Play(armOpen.Frames, 1f);
-            hero.transform.localPosition = lib.Get("hero_sit") != null ? Seat : Stand;
-            hero.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            sits = lib.Get("hero_sit") != null;
+            hero.transform.localPosition = sits ? Seat : Stand;
+            hero.transform.localRotation = Quaternion.Euler(sits ? -Lean : 0f, yaw, 0f);
             path = new[] { Stand, new Vector3(DoorX + 0.35f, 0f, 3.3f), new Vector3(DoorX, 0f, WallZ + 3.4f) };
             for (int i = 1; i < path.Length; i++) pathLength += (path[i] - path[i - 1]).magnitude;
         }
@@ -358,33 +363,51 @@ namespace AntiBacteria.Clay
         }
 
         /// <summary>
-        /// Fourteen seconds of doing nothing much, all of it smooth: he breathes, sways a little, blinks, lifts the mug
-        /// for a long sip, and turns toward the empty cushion and sighs.
+        /// Next to nothing, slowly: he leans back, breathes, blinks now and then, and once in half a minute lifts the mug
+        /// for a sip. His face stays as it is (only the lids move) and nothing here snaps or bounces.
         /// </summary>
         private void Idle()
         {
-            float t = clock % 14f;
-            float sip = Mathf.SmoothStep(0f, 1f, (t - 3f) / 0.9f) * (1f - Mathf.SmoothStep(0f, 1f, (t - 5f) / 1.1f));
-            float look = Mathf.SmoothStep(0f, 1f, (t - 8.6f) / 0.7f) * (1f - Mathf.SmoothStep(0f, 1f, (t - 11.6f) / 0.9f));
-            float sigh = Mathf.SmoothStep(0f, 1f, (t - 10f) / 0.8f) * (1f - Mathf.SmoothStep(0f, 1f, (t - 11f) / 1.2f));
+            float t = clock % SipEvery;
+            float sip = Ease((t - SipAt) / 2f) * (1f - Ease((t - SipAt - 3.6f) / 2.4f));      // up in two seconds, a moment at his mouth, down
 
-            float b = clock % 3.7f;                                                // a blink goes through half shut both ways
-            int lids = b < 0.05f ? 1 : b < 0.13f ? 2 : b < 0.18f ? 1 : 0;
-            if (sip > 0.8f) lids = 2; else if (sip > 0.55f) lids = Mathf.Max(lids, 1);    // he shuts his eyes to drink
-            ClayArm arm;
-            if (look > 0.5f && sip < 0.01f) arm = sigh > 0.4f || lids > 0 ? armSigh : armLook;
-            else arm = lids == 2 ? armShut : lids == 1 ? armLid : armOpen;
-            arm.Pose(sip);
+            int lids = Lids(clock);
+            ClayArm arm = lids == 2 ? armShut : lids == 1 ? armLid : armOpen;
+            arm.Pose(Mathf.LerpUnclamped(MugRest, 1f, sip));
             hero.Play(arm.Frames, 1f);
 
-            float breath = Mathf.Sin(clock * (2f * Mathf.PI / 3.9f));
-            float tall = 0.022f * breath - 0.035f * sigh;
+            float breath = Mathf.Sin(clock * (2f * Mathf.PI / 5.2f));
+            float tall = 0.012f * breath;
             hero.Shape = new Vector3(1f - 0.5f * tall, 1f + tall, 1f - 0.5f * tall);
-            float turn = -9f * look + 2.2f * Mathf.Sin(clock * 0.43f);
-            float nod = -4f * sip + 3.5f * sigh + 0.8f * breath;
-            float roll = 1.3f * Mathf.Sin(clock * 0.31f + 1f);
-            hero.transform.localPosition = Seat;
-            hero.transform.localRotation = Quaternion.Euler(nod, 180f + turn, roll);
+            float lean = sits ? Lean : 0f;
+            hero.transform.localPosition = sits ? Seat : Stand;
+            hero.transform.localRotation = Quaternion.Euler(-lean - 3f * sip + 0.3f * breath, 180f + 1.2f * Mathf.Sin(clock * 0.21f), 0f);
+        }
+
+        /// <summary>Slow out, slow in.</summary>
+        private static float Ease(float x)
+        {
+            x = Mathf.Clamp01(x);
+            return x * x * x * (x * (x * 6f - 15f) + 10f);
+        }
+
+        private static float Chance(int n)
+        {
+            float s = Mathf.Sin(n * 12.9898f + 4.1f) * 43758.5453f;
+            return s - Mathf.Floor(s);
+        }
+
+        /// <summary>
+        /// His eyelids at this moment: 0 at rest, 1 half shut, 2 shut. One quick blink in every stretch of five and a half
+        /// seconds, at a different moment in each, and now and then a second one right after, so it never ticks like a clock.
+        /// </summary>
+        private static int Lids(float time)
+        {
+            const float stretch = 5.5f;
+            int n = Mathf.FloorToInt(time / stretch);
+            float b = time - n * stretch - (0.6f + 3.9f * Chance(n));
+            if (b > 0.34f && Chance(n + 71) > 0.8f) b -= 0.34f;
+            return b < 0f ? 0 : b < 0.045f ? 1 : b < 0.125f ? 2 : b < 0.185f ? 1 : 0;
         }
 
         /// <summary>A game was started: plays his exit, then calls back to load the level. True if the exit is (already) running.</summary>
@@ -394,6 +417,7 @@ namespace AntiBacteria.Clay
             if (leave >= 0f) return true;
             leave = 0f; onGone = then;
             hero.Shape = Vector3.one;
+            leanFrom = hero.transform.localEulerAngles.x;
             AntiBacteria.UI.Menu.MenuNavigator.Blocked = true;
             foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
@@ -443,7 +467,8 @@ namespace AntiBacteria.Clay
             }
             yaw = Mathf.LerpAngle(yaw, want, 1f - Mathf.Exp(-16f * dt));
             hero.transform.localPosition = at;
-            hero.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            // he sits up out of his lean as he reaches for the blaster, instead of snapping upright
+            hero.transform.localRotation = Quaternion.Euler(Mathf.LerpAngle(leanFrom, 0f, Ease(t / TUp)), yaw, 0f);
 
             float open = Mathf.SmoothStep(0f, 1f, (t - TDoor) / 0.38f);
             if (open > 0f && daylight != null && !daylight.activeSelf) daylight.SetActive(true);

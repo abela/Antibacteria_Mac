@@ -94,8 +94,9 @@ def lamp(ph=0.):
     M = Model(); MET = V(.12, .1, .13)
     M.add(lambda p: ell(p, (0, -2.32, 0), (.52, .13, .52)), MET, .08, sheen=.5, name='base')
     M.add(lambda p: cap(p, (0, -2.3, 0), (0, 1.3, 0), .055), MET, .045, sheen=.5, name='pole')
-    M.add(lambda p: np.maximum(rc(p, (0, 1.05, 0), (0, 2.15, 0), .82, .44), np.abs(p[:, 1] - 1.6) - .46) - .03,
-          lambda p: cmix(V(1., .62, .26), V(1., .86, .56), sstep(1.1, 2.0, p[:, 1])), .11, glow=.42, sheen=.1, name='shade')
+    # the shade's rims are rounded wider than a cell, or the mesher leaves them ragged
+    M.add(lambda p: smax(rc(p, (0, 1.0, 0), (0, 2.2, 0), .8, .41), np.abs(p[:, 1] - 1.6) - .4, .09) - .07,
+          lambda p: cmix(V(1., .62, .26), V(1., .86, .56), sstep(1.1, 2.0, p[:, 1])), .07, glow=.42, sheen=.1, name='shade')
     M.add(lambda p: sph(p, (0, 2.1, 0), .1), MET, .05, sheen=.5, name='cap')
     return M
 

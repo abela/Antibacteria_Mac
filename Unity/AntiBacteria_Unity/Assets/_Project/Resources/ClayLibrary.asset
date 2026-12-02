@@ -142,10 +142,6 @@ MonoBehaviour:
   - name: hero_blink
     frames:
     - {fileID: -8670151273213183110, guid: 8dd5a5767610f4d76adc4c7e30e83f4e, type: 3}
-  - name: hero_glance
-    frames:
-    - {fileID: -8670151273213183110, guid: 9f3362f5e0a4b41778ea685a2b368212, type: 3}
-    - {fileID: -8670151273213183110, guid: 418e80ff7c442444991c1260f37cf3cc, type: 3}
   - name: hero_hit
     frames:
     - {fileID: -8670151273213183110, guid: 29fc8ed10e194418aab2fcaba65dd163, type: 3}
