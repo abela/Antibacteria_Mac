@@ -34,3 +34,7 @@ __pycache__/
 
 # Unity player builds (Steam Build window): large, rebuilt any time
 /Builds/
+
+# Scratch folders used while working with Claude (captures, packs, files waiting to be deleted by hand)
+/_to_delete/
+/Claude outputs/

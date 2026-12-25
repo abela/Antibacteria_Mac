@@ -14,3 +14,7 @@ japanese, koreana, schinese, tchinese. (Georgian is not a Steam store language.)
   - Illustrated set (for the A/B test): `Illustrated/Art/Localized/<lang>/`, redraw with `Illustrated/Tools/loc_capsules.py`.
   Upload in Graphical Assets after picking the language at the top of the page.
   Both CJK tools need Noto Sans CJK (installed on Linux at /usr/share/fonts/opentype/noto).
+
+## Current page texts (live since 25 Dec 2026)
+
+Short descriptions and About This Game in 13 languages: `StorePage.md` (to read) and `store_page_loc.json` (upload in Store Page Admin > Localization). Source: `Tools/store_page_loc.py`. They replace the texts in `ShortDescriptions.md`; the headline banners stay the same.
