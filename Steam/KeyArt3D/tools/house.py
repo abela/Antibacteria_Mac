@@ -143,9 +143,70 @@ def doorframe(ph=0.):
     M.add(fn, W, .085, name='frame')
     return M
 
+# ---- the opening film (ClayIntro.cs): the slide under the lamp, the town on it, the germ street ----
+
+def slab(ph=0.):
+    """A plain tile, one unit square and a fifth thick: floors, the table and the glass slide (stretched and tinted in ClayIntro)."""
+    M = Model()
+    M.add(lambda p: box(p, (0, 0, 0), (.44, .04, .44), .06) + lump(p, .004, 5.), V(.92, .92, .92), .05, sheen=.45, name='slab')
+    return M
+
+def hut(ph=0.):
+    """A tiny clay house for the town on the slide (about 0.9 wide, 1.2 tall, front toward -z): walls, a pitched roof, a door, a lit window."""
+    M = Model()
+    M.add(lambda p: box(p, (0, .35, 0), (.36, .31, .3), .05) + lump(p, .012, 5.), V(.93, .86, .72), .06, name='walls')
+    def roof(p):
+        q = p - V(0, .72, 0)
+        d = np.maximum(np.abs(q[:, 0]) * .72 + q[:, 1] * .69 - .33, -q[:, 1] - .02)          # a prism along z
+        return np.maximum(d, np.abs(q[:, 2]) - .4) - .05
+    M.add(roof, V(.72, .25, .2), .06, name='roof')
+    M.add(lambda p: box(p, (-.15, .2, -.36), (.07, .15, .02), .02), V(.3, .18, .12), .04, name='door')
+    M.add(lambda p: box(p, (.16, .42, -.36), (.07, .07, .02), .02), V(1., .85, .45), .04, glow=.7, name='window')
+    M.add(lambda p: box(p, (.18, 1.0, .1), (.05, .14, .05), .03), V(.5, .3, .25), .045, name='chimney')
+    return M
+
+def shop(ph=0.):
+    """A shopfront for the germ street (about 2.4 wide, 2 tall, front toward -z): cornice, striped awning, lit window, door, a blank sign."""
+    M = Model()
+    M.add(lambda p: box(p, (0, .95, .1), (1.05, .88, .5), .07) + lump(p, .015, 3.), V(.62, .66, .8), .09, name='walls')
+    M.add(lambda p: box(p, (0, 1.92, .1), (1.12, .05, .56), .06), V(.35, .36, .5), .07, name='cornice')
+    def awn(p):
+        q = p - V(0, 1.25, -.74); c, s_ = math.cos(.5), math.sin(.5)
+        y = q[:, 1] * c - q[:, 2] * s_; z = q[:, 1] * s_ + q[:, 2] * c                          # tipped down toward the street
+        return box(np.stack([q[:, 0], y, z], 1), (0, 0, 0), (.98, .03, .26), .05)
+    M.add(awn, lambda p: cmix(V(.85, .2, .2), V(.95, .92, .85), np.floor(p[:, 0] * 2.6 + 10.) % 2.), .06, name='awning')
+    M.add(lambda p: box(p, (.35, .66, -.5), (.5, .32, .03), .03), V(1., .86, .5), .06, glow=.55, name='window')
+    M.add(lambda p: box(p, (-.62, .5, -.5), (.2, .42, .03), .03), V(.25, .2, .3), .06, name='door')
+    M.add(lambda p: box(p, (0, 1.6, -.5), (.7, .13, .03), .03), V(.95, .9, .75), .06, name='sign')
+    return M
+
+def hat(ph=0.):
+    """A mobster's hat for the germs (about 1 across the brim): a crown with a pinch, a brim, a band."""
+    M = Model(); C = V(.13, .12, .16)
+    def crown(p):
+        d = smax(rc(p, (0, .02, 0), (0, .38, 0), .31, .26), np.abs(p[:, 1] - .2) - .2, .05) - .03
+        return smax(d, -cap(p, (0, .54, -.3), (0, .54, .3), .16), .06)                          # the pinch along the top
+    M.add(crown, C, .045, sheen=.3, name='crown')
+    M.add(lambda p: ell(p, (0, .04, 0), (.52, .06, .5)), C * 1.25, .04, sheen=.3, name='brim')
+    M.add(lambda p: np.maximum(np.abs(cyl(p) - .325) - .025, np.abs(p[:, 1] - .12) - .05) - .01, V(.75, .2, .22), .04, name='band')
+    return M
+
+def desklamp(ph=0.):
+    """The lamp over the slide: a hooded head with a lit bulb, on an arm that leaves the picture (about 2.6 across, opening down)."""
+    M = Model(); MET = V(.16, .17, .22)
+    def outer(p): return smax(rc(p, (0, 0, 0), (0, 1.1, 0), 1.25, .5), np.abs(p[:, 1] - .55) - .58, .1) - .06
+    def inner(p): return rc(p, (0, -.3, 0), (0, .92, 0), 1.16, .36)
+    M.add(lambda p: smax(outer(p), -inner(p), .08), MET, .1, sheen=.5, name='hood')
+    # the lit inside is one solid plug of light (a thin lining meshes ragged), with the bulb bulging out of it
+    M.add(lambda p: smax(inner(p) + .05, np.abs(p[:, 1] - .42) - .36, .06), V(1., .93, .72), .09, glow=.6, name='light')
+    M.add(lambda p: sph(p, (0, .16, 0), .3), V(1., .97, .85), .07, glow=1., name='bulb')
+    M.add(lambda p: smin(cap(p, (0, 1.1, 0), (1.7, 3.2, .3), .12), sph(p, (0, 1.15, 0), .2), .08), MET, .08, sheen=.5, name='arm')
+    return M
+
 JOBS = {
     'couch': couch, 'cushion': cushion, 'mug': mug, 'gun': lambda ph: gun(0), 'gunlong': lambda ph: gun(1), 'gunfat': lambda ph: gun(2),
     'rack': rack, 'lamp': lamp, 'frame': frame, 'window': window, 'door': door, 'doorframe': doorframe,
+    'slab': slab, 'hut': hut, 'shop': shop, 'hat': hat, 'desklamp': desklamp,
 }
 # the door keeps its own height; everything else stands on the floor (lowest point at 0)
 if __name__ == '__main__':

@@ -192,6 +192,11 @@ namespace AntiBacteria.Clay
         /// <summary>The main menu's set: the hero's living room (he leaves it every time a game is started).</summary>
         private ClayHouse house;
         private System.Func<System.Action, bool> exitHook;
+        // the opening film in clay (ClayIntro), in place of the pixel one: IntroPlayer asks for the picture through these
+        private ClayIntro intro;
+        private System.Func<int, int, Texture> introBegin;
+        private System.Action<float, int> introTick;
+        private System.Action introEnd;
         public Camera Cam => clayCam;
 
         // ------------------------------------------------------------------ start-up
@@ -224,6 +229,10 @@ namespace AntiBacteria.Clay
             SceneManager.sceneLoaded += OnSceneLoaded;
             exitHook = OnMenuExit;
             Core.SceneFlow.MenuExit = exitHook;
+            introBegin = IntroBegin; introTick = IntroTick; introEnd = IntroEnd;
+            AntiBacteria.UI.Intro.IntroPlayer.StageBegin = introBegin;
+            AntiBacteria.UI.Intro.IntroPlayer.StageTick = introTick;
+            AntiBacteria.UI.Intro.IntroPlayer.StageEnd = introEnd;
         }
 
         private void OnDisable()
@@ -233,12 +242,30 @@ namespace AntiBacteria.Clay
             AntiBacteria.Gameplay.Roguelike.RoguelikeRoom.RoomCleared -= OnCleared;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             if (Core.SceneFlow.MenuExit == exitHook) Core.SceneFlow.MenuExit = null;
+            if (AntiBacteria.UI.Intro.IntroPlayer.StageBegin == introBegin) AntiBacteria.UI.Intro.IntroPlayer.StageBegin = null;
+            if (AntiBacteria.UI.Intro.IntroPlayer.StageTick == introTick) AntiBacteria.UI.Intro.IntroPlayer.StageTick = null;
+            if (AntiBacteria.UI.Intro.IntroPlayer.StageEnd == introEnd) AntiBacteria.UI.Intro.IntroPlayer.StageEnd = null;
         }
 
         private void OnSceneLoaded(Scene s, LoadSceneMode m) => Teardown();
 
         /// <summary>A game was started from the main menu: the hero leaves his house first, then the level loads.</summary>
         private bool OnMenuExit(System.Action load) => menuMode && house != null && house.Leave(load);
+
+        /// <summary>The opening film is starting on the menu: film it in clay. The room is built now if the menu has only just loaded.</summary>
+        private Texture IntroBegin(int width, int height)
+        {
+            if (lib == null || Arena.Current != null) return null;
+            if (world == null) BuildWorld(null);
+            if (world == null || !menuMode || house == null) return null;
+            if (intro != null) intro.End();
+            intro = ClayIntro.Begin(lib, house, world, width, height);
+            return intro != null ? intro.Picture : null;
+        }
+
+        private void IntroTick(float frame, int fps) { if (intro != null) intro.Tick(frame, fps); }
+
+        private void IntroEnd() { if (intro != null) { intro.End(); intro = null; } }
 
         // ------------------------------------------------------------------ mouse and labels under the tilted camera
 
@@ -365,7 +392,7 @@ namespace AntiBacteria.Clay
                 RenderSettings.ambientEquatorColor = oldEquator; RenderSettings.ambientGroundColor = oldGround;
                 Destroy(world.gameObject);
             }
-            world = null; fx = null; clayCam = null; arena = null; gameCam = null; vig = null; bloom = null; ca = null; house = null;
+            world = null; fx = null; clayCam = null; arena = null; gameCam = null; vig = null; bloom = null; ca = null; house = null; intro = null;
         }
 
         // ------------------------------------------------------------------ per frame

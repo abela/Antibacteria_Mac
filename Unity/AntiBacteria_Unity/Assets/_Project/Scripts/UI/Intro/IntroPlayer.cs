@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using AntiBacteria.Audio;
@@ -16,10 +17,20 @@ namespace AntiBacteria.UI.Intro
     /// Plays the opening story over everything on the menu canvas: 320x180 palette-index frames (crisp at any
     /// integer scale, in the current palette), the music and effects tracks, captions typed out in the game's font
     /// (translated), and "Hold to skip". Frames stream out of a deflated file one at a time; the music is the clock.
+    /// In the clay look the picture is filmed live instead (see StageBegin); sound, captions, skip and timing stay.
     /// </summary>
     public class IntroPlayer : MonoBehaviour
     {
         public static bool Playing { get; private set; }
+
+        /// <summary>
+        /// The clay look films the opening itself (ClayIntro). Asked for a picture this many pixels wide and high, it
+        /// returns the texture to show in place of the pixel frames (null = play the pixel frames); it is then told
+        /// the time every frame (in frames, with the fraction) and told when the film is over.
+        /// </summary>
+        public static Func<int, int, Texture> StageBegin;
+        public static Action<float, int> StageTick;
+        public static Action StageEnd;
 
         private const int HeaderSize = 13;
 
@@ -34,7 +45,8 @@ namespace AntiBacteria.UI.Intro
         private byte[] packed;
         private int w, h, fps, frameCount, frame = -1;
         private float clock, held;
-        private bool finished;
+        private bool finished, staged;
+        private Image flash; // the clay film's last second whitens into the level's flash
 
         private AudioSource music, effects;
         private GameObject audioGo; // survives the scene change so the flash's tail rings out
@@ -87,15 +99,27 @@ namespace AntiBacteria.UI.Intro
             h = BitConverter.ToUInt16(bytes, 8);
             fps = bytes[10];
             frameCount = BitConverter.ToUInt16(bytes, 11);
-            packed = new byte[w * h / 4];
-            pixels = new Color32[w * h];
-            stream = new DeflateStream(new MemoryStream(bytes, HeaderSize, bytes.Length - HeaderSize), CompressionMode.Decompress);
-
-            tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            // The clay look hands over a live picture; the frames file then only gives the film's length and speed.
+            float fit = Mathf.Min(Screen.width / 320f, Screen.height / 180f);
+            Texture live = StageBegin != null ? StageBegin(Mathf.Max(320, Mathf.RoundToInt(320f * fit)), Mathf.Max(180, Mathf.RoundToInt(180f * fit))) : null;
+            staged = live != null;
+            if (!staged)
+            {
+                packed = new byte[w * h / 4];
+                pixels = new Color32[w * h];
+                stream = new DeflateStream(new MemoryStream(bytes, HeaderSize, bytes.Length - HeaderSize), CompressionMode.Decompress);
+                tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            }
             RectTransform imgRt = UIFactory.Rect(frame, "Picture", 0f, 0f, w, h, new Vector2(0f, 1f));
             image = imgRt.gameObject.AddComponent<RawImage>();
-            image.texture = tex;
+            image.texture = staged ? live : tex;
             image.raycastTarget = false;
+            if (staged)
+            {
+                flash = UIFactory.Image(frame, "Flash", skin.pixel, 0f, 0f, 320f, 180f, PaletteRole.Foreground);
+                flash.raycastTarget = false;
+                flash.enabled = false;
+            }
 
             band = UIFactory.Image(frame, "CaptionBand", skin.pixel, 0f, 160f, 320f, 15f, PaletteRole.Background);
             caption = UIFactory.Text(skin, frame, "Caption", 160f, 163f, HorizontalAlignmentOptions.Center);
@@ -135,6 +159,7 @@ namespace AntiBacteria.UI.Intro
             stream?.Dispose();
             if (tex != null) Destroy(tex);
             if (!finished && audioGo != null) Destroy(audioGo); // torn down mid-play
+            if (staged) StageEnd?.Invoke();
             Playing = false;
         }
 
@@ -145,7 +170,7 @@ namespace AntiBacteria.UI.Intro
             lut[1] = PaletteGraphic.Resolve(p, PaletteRole.Foreground, true);
             lut[2] = p.foreground;
             lut[3] = p.accent;
-            if (frame >= 0) Paint();
+            if (frame >= 0 && !staged) Paint();
         }
 
         private void UpdateVolumes()
@@ -163,6 +188,14 @@ namespace AntiBacteria.UI.Intro
         {
             if (frameRt == null) return;
             float sf = canvas != null ? canvas.scaleFactor : 1f;
+            if (staged)
+            {
+                // the live clay picture has no pixels to keep square: it fills the screen
+                float fill = Mathf.Min(Screen.width / 320f, Screen.height / 180f) / Mathf.Max(0.0001f, sf);
+                frameRt.localScale = new Vector3(fill, fill, 1f);
+                frameRt.anchoredPosition = Vector2.zero;
+                return;
+            }
             int k = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(Screen.width / 320f, Screen.height / 180f)));
             float s = k / Mathf.Max(0.0001f, sf);
             frameRt.localScale = new Vector3(s, s, 1f);
@@ -173,7 +206,7 @@ namespace AntiBacteria.UI.Intro
 
         private void Update()
         {
-            if (finished || stream == null) return;
+            if (finished || (stream == null && !staged)) return;
             float dt = Time.unscaledDeltaTime;
             FitToScreen();
             UpdateVolumes();
@@ -182,6 +215,15 @@ namespace AntiBacteria.UI.Intro
             clock = music != null && music.isPlaying ? music.time : clock + dt;
             int target = Mathf.Min(frameCount - 1, Mathf.FloorToInt(clock * fps));
             while (frame < target) NextFrame();
+            if (staged)
+            {
+                StageTick?.Invoke(Mathf.Min(frameCount - 1f, clock * fps), fps);
+                // after the last caption the picture whitens, and the level opens out of that white
+                int last = Captions.Count > 0 ? Captions[Captions.Count - 1].endFrame : frameCount;
+                float white = Mathf.InverseLerp(last, frameCount - 1f, clock * fps);
+                flash.enabled = white > 0f;
+                Color fc = flash.color; fc.a = white * white; flash.color = fc;
+            }
             UpdateCaption();
 
             // Hold any button or the mouse to skip; a small bar fills under the hint.
@@ -197,8 +239,11 @@ namespace AntiBacteria.UI.Intro
             if (frame >= frameCount - 1 && clock >= frameCount / (float)fps) Finish(false);
         }
 
+        private List<IntroCaption> Captions => staged && cfg.clayCaptions != null && cfg.clayCaptions.Count > 0 ? cfg.clayCaptions : cfg.captions;
+
         private void NextFrame()
         {
+            if (staged) { frame++; return; }
             int read = 0;
             while (read < packed.Length)
             {
@@ -232,8 +277,8 @@ namespace AntiBacteria.UI.Intro
         private void UpdateCaption()
         {
             int idx = -1;
-            for (int i = 0; i < cfg.captions.Count; i++)
-                if (frame >= cfg.captions[i].startFrame && frame < cfg.captions[i].endFrame) { idx = i; break; }
+            for (int i = 0; i < Captions.Count; i++)
+                if (frame >= Captions[i].startFrame && frame < Captions[i].endFrame) { idx = i; break; }
             if (idx != captionIndex)
             {
                 captionIndex = idx;
@@ -243,8 +288,8 @@ namespace AntiBacteria.UI.Intro
                 caption.gameObject.SetActive(on);
                 if (on)
                 {
-                    float y = cfg.captions[idx].y;
-                    caption.text = Loc.Get(cfg.captions[idx].line);
+                    float y = Captions[idx].y;
+                    caption.text = Loc.Get(Captions[idx].line);
                     // A long translation wraps onto a second line, growing upward.
                     caption.textWrappingMode = TextWrappingModes.Normal;
                     caption.rectTransform.sizeDelta = new Vector2(308f, caption.rectTransform.sizeDelta.y);
@@ -258,7 +303,7 @@ namespace AntiBacteria.UI.Intro
                 }
             }
             if (idx < 0) return;
-            IntroCaption c = cfg.captions[idx];
+            IntroCaption c = Captions[idx];
             string full = Loc.Get(c.line);
             float t = (frame - c.startFrame) / (float)fps + (clock - frame / (float)fps);
             int shown = Mathf.Clamp(Mathf.CeilToInt(t / Mathf.Max(0.001f, cfg.secondsPerLetter)), 0, full.Length);
@@ -308,8 +353,8 @@ namespace AntiBacteria.UI.Intro
     }
 
     /// <summary>
-    /// Level 1 straight after the intro: the screen fades in from the white flash, "YOU ARE THE CURE" stands over the
-    /// opening seconds, and the closing hit plays.
+    /// Level 1 straight after the intro: the screen fades in from the white flash, the title line (IntroCure: "YOU ARE
+    /// THE ANTIBACTERIA") stands over the opening seconds, and the closing hit plays.
     /// </summary>
     public class IntroHandoff : MonoBehaviour
     {
@@ -329,7 +374,8 @@ namespace AntiBacteria.UI.Intro
             h.white.sprite = skin.pixel;
             h.white.raycastTarget = false;
             UIFactory.Tint(overlay.gameObject, PaletteRole.Foreground, false);
-            h.title = LiveText.Create(skin, frameRoot, "YouAreTheCure", 160f, 34f, () => Loc.Get(WordIDs.IntroCure).ToUpperInvariant(),
+            // high enough to stand clear of "GET READY" under it, in the clay letters too
+            h.title = LiveText.Create(skin, frameRoot, "YouAreTheCure", 160f, 27f, () => Loc.Get(WordIDs.IntroCure).ToUpperInvariant(),
                 scale: 2, role: PaletteRole.Accent, maxWidth: 300f).gameObject;
             AudioClip sting = h.cfg.Sting;
             if (sting != null)

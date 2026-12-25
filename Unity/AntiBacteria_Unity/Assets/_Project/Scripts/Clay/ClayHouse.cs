@@ -47,6 +47,10 @@ namespace AntiBacteria.Clay
         private System.Action onGone;
         private readonly List<CanvasGroup> screens = new List<CanvasGroup>();
         private Vector3[] path; private float pathLength;
+        // the opening film borrows the room for its last three panels (ClayIntro): 0 = not filming
+        private int beat;
+        private ClayPuppet buddy;
+        private readonly List<ClayPuppet> mob = new List<ClayPuppet>();
 
         public bool Leaving => leave >= 0f;
 
@@ -359,7 +363,93 @@ namespace AntiBacteria.Clay
             dt = Mathf.Min(dt, 0.05f);                                             // a slow frame must not skip part of his exit
             clock += dt;
             if (warm != null) warm.intensity = WarmLight * (1f + 0.035f * Mathf.Sin(clock * 9f) * Mathf.Sin(clock * 2.3f));
-            if (leave < 0f) Idle(); else Exit(dt);
+            if (beat != 0) StagePose();
+            else if (leave < 0f) Idle();
+            else Exit(dt);
+        }
+
+        // ------------------------------------------------------------------ the opening film
+
+        /// <summary>
+        /// The opening film sets the room: 1 = at home with his friend on the cushion, 2 = the door kicked in, shadows in
+        /// hats in the doorway and the cushion empty, 3 = he is on his feet with the blaster. 0 gives the room back to the menu.
+        /// </summary>
+        public void Stage(int b)
+        {
+            if (hero == null || leave >= 0f || b == beat) return;
+            if (buddy == null && mob.Count == 0) Extras();
+            beat = b;
+            bool open = b >= 2;
+            if (buddy != null) buddy.gameObject.SetActive(b == 1);
+            foreach (ClayPuppet m in mob) m.gameObject.SetActive(b == 2);
+            if (daylight != null) daylight.SetActive(open);
+            if (door != null) door.localRotation = Quaternion.Euler(0f, 180f + (open ? 118f : 0f), 0f);
+            if (outside != null) outside.intensity = open ? 420f : 0f;
+            if (seatGun != null) seatGun.gameObject.SetActive(b != 3);
+            if (mug != null) mug.gameObject.SetActive(b == 3);
+            hero.Shape = Vector3.one;
+        }
+
+        /// <summary>Germ Buddy for the cushion, and three of the mob as shadows for the doorway.</summary>
+        private void Extras()
+        {
+            Mesh[] bm = lib.Get("buddy");
+            if (bm != null)
+            {
+                buddy = ClayPuppet.Create("Germ Buddy", lib.clay, transform);
+                buddy.Play(bm);
+                buddy.Scale = 1.05f / Mathf.Max(0.01f, bm[0].bounds.size.y);
+                buddy.transform.localPosition = CouchAt + new Vector3(2.45f, 1.62f, -0.75f);
+                buddy.transform.localRotation = Quaternion.Euler(0f, 196f, 0f);
+                buddy.gameObject.SetActive(false);
+            }
+            string[] gang = { "corosia", "shooter", "hunter" };
+            float[] gx = { -1.05f, 0.05f, 1.1f }, tall = { 2.5f, 3.1f, 2.4f };
+            var dark = new Color(0.02f, 0.025f, 0.05f);
+            for (int i = 0; i < gang.Length; i++)
+            {
+                Mesh[] gm = lib.Get(gang[i]);
+                if (gm == null) continue;
+                ClayPuppet g = ClayPuppet.Create("Shadow " + gang[i], lib.clay, transform);
+                g.Play(gm);
+                g.Scale = tall[i] / Mathf.Max(0.01f, gm[0].bounds.size.y);
+                g.SetTint(dark);
+                g.transform.localPosition = new Vector3(DoorX + gx[i], 0f, WallZ - 0.45f - 0.25f * (i % 2));
+                g.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                ClayIntro.Hat(lib, g, gm[0], dark);
+                g.gameObject.SetActive(false);
+                mob.Add(g);
+            }
+        }
+
+        private void StagePose()
+        {
+            if (beat == 1) { Idle(); return; }
+            hero.Shape = Vector3.one;
+            if (beat == 2)
+            {
+                if (armOpen != null) { armOpen.Pose(MugRest); hero.Play(armOpen.Frames, 1f); }
+                hero.transform.localPosition = sits ? Seat : Stand;
+                hero.transform.localRotation = Quaternion.Euler(3f, 214f, 0f);          // sat up, turned to the door
+            }
+            else
+            {
+                hero.Play(ready1 ?? ready0 ?? lib.Get("hero_idle"), 1f);
+                hero.transform.localPosition = Stand;
+                hero.transform.localRotation = Quaternion.Euler(0f, 180f + CamYaw, 0f);
+            }
+        }
+
+        /// <summary>The film's camera on the room: close on the couch, the whole room, close on him standing (k runs 0 to 1 through the panel).</summary>
+        public void StageView(Camera cam, int b, float k)
+        {
+            Quaternion rot = Quaternion.Euler(CamPitch, CamYaw, 0f);
+            Vector3 focus; float size;
+            if (b == 1) { focus = new Vector3(6.9f, 2.7f, 2.4f); size = Mathf.Lerp(3.9f, 3.5f, k); }
+            else if (b == 2) { focus = new Vector3(Mathf.Lerp(-1.2f, -1.9f, k), 4.25f, 2f); size = 6.6f; }
+            else { focus = new Vector3(Stand.x - 0.2f, 2.5f, Stand.z); size = Mathf.Lerp(3.4f, 3.0f, k); }
+            cam.orthographic = true; cam.orthographicSize = size; cam.nearClipPlane = 1f; cam.farClipPlane = 120f;
+            cam.transform.SetPositionAndRotation(transform.position + focus - rot * Vector3.forward * 40f, rot);
         }
 
         /// <summary>
@@ -413,7 +503,7 @@ namespace AntiBacteria.Clay
         /// <summary>A game was started: plays his exit, then calls back to load the level. True if the exit is (already) running.</summary>
         public bool Leave(System.Action then)
         {
-            if (hero == null || lib.Get("hero_up") == null) return false;
+            if (hero == null || beat != 0 || lib.Get("hero_up") == null) return false;
             if (leave >= 0f) return true;
             leave = 0f; onGone = then;
             hero.Shape = Vector3.one;

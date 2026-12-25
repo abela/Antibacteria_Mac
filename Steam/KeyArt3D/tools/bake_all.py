@@ -52,6 +52,8 @@ HERO['hero_up_0'] = dict(SIT, HX=1.06, HY=-.6, HZ=.5, AFX=-1.06, AFY=-.6, AFZ=.5
 HERO['hero_up_1'] = dict(G, **RELAX, AFX=-1., AFY=-.5, AFZ=.45, LKX=0., LKY=.05, BOB=-.2, SQ=-.12, MOUTH=0., BROW=.3)
 HERO['hero_ready_0'] = dict(G, HX=1., HY=.25, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, BOB=.05, SQ=.06, MOUTH=0.)
 HERO['hero_ready_1'] = dict(G, HX=1., HY=.2, HZ=.55, GDX=.05, GDY=1., GDZ=.2, AFX=-1.02, AFY=-.55, AFZ=.5, LKX=0., LKY=.05, MOUTH=0.)
+# the opening film: he stands with the blaster lowered and looks down at the one germ he spared
+HERO['hero_calm_0'] = dict(G, **RELAX, MOUTH=0., BROW=.8, LKX=.12, LKY=-.42, BLINK=.1)
 def top(n): return 2.15 if ('win' in n or 'ready' in n) else 1.5 if 'hit' in n else 1.15
 JOBS = [(n, 'hero', ((-1.55, -1.45, -1.1), (1.6, top(n), 2.3)), .09, .04, 1.32, dict(kw, KEYWARM=1.)) for n, kw in HERO.items()]
 for k in range(4):

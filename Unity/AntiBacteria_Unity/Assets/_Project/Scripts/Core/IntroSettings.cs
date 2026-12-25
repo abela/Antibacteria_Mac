@@ -15,8 +15,10 @@ namespace AntiBacteria.Core
     }
 
     /// <summary>
-    /// The opening story: the doctor calls it a day and leaves a sample under the microscope, and in the dark one cell
-    /// in it wakes up (the player). Frames are 320x180 palette indices made by Docs/Intro/export_frames4.py from the
+    /// The opening story. In the clay look it is filmed live (ClayIntro: a lamp left on over a slide, the town that grew
+    /// there, the one who cleaned 99.9% of it and kept the last 0.1%), with the captions in clayCaptions; the music, the
+    /// timing and the skip are the same. The pixel look still plays the old film: the doctor calls it a day and leaves
+    /// a sample under the microscope, and in the dark one cell in it wakes up (the player). Frames are 320x180 palette indices made by Docs/Intro/export_frames4.py from the
     /// animatic (Docs/Intro/animatic4.py); captions are drawn by the game, translated. Edit in
     /// Project Settings > AntiBacteria > Intro.
     /// </summary>
@@ -44,6 +46,17 @@ namespace AntiBacteria.Core
             new IntroCaption { startFrame = 240, endFrame = 307, line = WordIDs.IntroLine4 },
             new IntroCaption { startFrame = 307, endFrame = 388, line = WordIDs.IntroLine5 },
         };
+        [Tooltip("The clay opening (ClayIntro): one caption per panel. A panel stays until the next caption starts.")]
+        public List<IntroCaption> clayCaptions = new List<IntroCaption>
+        {
+            new IntroCaption { startFrame = 0, endFrame = 62, line = WordIDs.IntroClay1 },
+            new IntroCaption { startFrame = 62, endFrame = 122, line = WordIDs.IntroClay2 },
+            new IntroCaption { startFrame = 122, endFrame = 180, line = WordIDs.IntroClay3 },
+            new IntroCaption { startFrame = 180, endFrame = 234, line = WordIDs.IntroClay4 },
+            new IntroCaption { startFrame = 240, endFrame = 292, line = WordIDs.IntroClay5 },
+            new IntroCaption { startFrame = 292, endFrame = 344, line = WordIDs.IntroClay6 },
+            new IntroCaption { startFrame = 344, endFrame = 388, line = WordIDs.IntroClay7 },
+        };
         [Tooltip("Seconds per letter as a caption types out.")]
         public float secondsPerLetter = 0.035f;
         [Tooltip("A soft blip every this many letters while typing (0 = silent).")]
@@ -58,7 +71,7 @@ namespace AntiBacteria.Core
         [Header("Into Level 1")]
         [Tooltip("The white flash fading into the level.")]
         public float whiteFadeSeconds = 0.9f;
-        [Tooltip("\"YOU ARE THE CURE\" stays this long over the level's start.")]
+        [Tooltip("The title line (IntroCure: \"YOU ARE THE ANTIBACTERIA\") stays this long over the level's start.")]
         public float titleSeconds = 2.8f;
 
         public TextAsset Frames => frames != null ? frames : Resources.Load<TextAsset>("Intro/intro_frames");

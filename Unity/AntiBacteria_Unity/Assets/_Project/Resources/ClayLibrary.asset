@@ -103,6 +103,9 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 1fe8d463110f845d68d8ca262d1d34b4, type: 3}
     - {fileID: -8670151273213183110, guid: 8df9d054eed024fb6a2caf86c63c56af, type: 3}
     - {fileID: -8670151273213183110, guid: a9eda0eab767e4a1b9b59f9c881d9a93, type: 3}
+  - name: desklamp
+    frames:
+    - {fileID: -8670151273213183110, guid: e4be6eedc89de4ffb8ca938502b56aca, type: 3}
   - name: door
     frames:
     - {fileID: -8670151273213183110, guid: 8c2b4eb1d73df467cb77b42bde4e634b, type: 3}
@@ -139,9 +142,15 @@ MonoBehaviour:
   - name: gunlong
     frames:
     - {fileID: -8670151273213183110, guid: 9deba32c8686d4ee781d3db81f6b9d78, type: 3}
+  - name: hat
+    frames:
+    - {fileID: -8670151273213183110, guid: 60f9652e937ea435d812a7bd09d8dd5f, type: 3}
   - name: hero_blink
     frames:
     - {fileID: -8670151273213183110, guid: 8dd5a5767610f4d76adc4c7e30e83f4e, type: 3}
+  - name: hero_calm
+    frames:
+    - {fileID: -8670151273213183110, guid: 5842ca3fbeb0d4769a9354108135bf56, type: 3}
   - name: hero_hit
     frames:
     - {fileID: -8670151273213183110, guid: 29fc8ed10e194418aab2fcaba65dd163, type: 3}
@@ -190,6 +199,9 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 814641316201f46ba831cbe8fbb6ebdb, type: 3}
     - {fileID: -8670151273213183110, guid: c5a45e93b92334d3fb165b83a4e0844b, type: 3}
     - {fileID: -8670151273213183110, guid: 30294eec4258f4d66b5f82f7b989bd74, type: 3}
+  - name: hut
+    frames:
+    - {fileID: -8670151273213183110, guid: 2e0c23597be734e92842fdbbcf665461, type: 3}
   - name: inferno
     frames:
     - {fileID: -8670151273213183110, guid: c6fa69606a8fb407a86bd031c8649bf8, type: 3}
@@ -241,6 +253,12 @@ MonoBehaviour:
     - {fileID: -8670151273213183110, guid: 2cd7544fd52ef47beb5bf6cdf910845e, type: 3}
     - {fileID: -8670151273213183110, guid: 72e7c74950deb4f009c54a1b5b365cff, type: 3}
     - {fileID: -8670151273213183110, guid: 0e7acbf20aadf4ae6b32c0a5e07400ad, type: 3}
+  - name: shop
+    frames:
+    - {fileID: -8670151273213183110, guid: 199c8e11c6c42412fb50b02ad89b0350, type: 3}
+  - name: slab
+    frames:
+    - {fileID: -8670151273213183110, guid: a80751716b9c84c96a2297db66cd2c94, type: 3}
   - name: snake_head
     frames:
     - {fileID: -8670151273213183110, guid: acd458b26f77d41ac80d6647ed0d7541, type: 3}
